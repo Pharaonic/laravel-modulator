@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Development;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Symfony\Component\Process\Process;
 
 final class TestCommand extends Command
 {
-    use ResolvesModules;
+    use CanTranslateHelp;
+    use CanResolveModules;
 
     /**
      * @var string
@@ -40,7 +43,7 @@ final class TestCommand extends Command
         $tests = $module->path('tests');
 
         if (! is_dir($tests)) {
-            $this->error(sprintf('Module [%s] has no tests directory.', $module->id()));
+            $this->error(Message::format('Module [%s] has no tests directory.', $module->id()));
 
             return 1;
         }
@@ -50,7 +53,7 @@ final class TestCommand extends Command
         $binary = is_file($pest) ? $pest : (is_file($phpunit) ? $phpunit : null);
 
         if ($binary === null) {
-            $this->error('Neither vendor/bin/pest nor vendor/bin/phpunit exists. Install Pest or PHPUnit.');
+            $this->error(Message::format('Neither vendor/bin/pest nor vendor/bin/phpunit exists. Install Pest or PHPUnit.'));
 
             return 1;
         }
@@ -58,7 +61,7 @@ final class TestCommand extends Command
         $isPest = $binary === $pest;
 
         if (! $isPest && ($this->option('profile') || $this->option('parallel'))) {
-            $this->error('--profile and --parallel need Pest.');
+            $this->error(Message::format('--profile and --parallel need Pest.'));
 
             return 1;
         }

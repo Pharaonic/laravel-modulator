@@ -6,6 +6,7 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 
 use Illuminate\Contracts\Config\Repository;
 use Pharaonic\Laravel\Modulator\Module;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -125,7 +126,7 @@ final class ControllerMakeCommand extends GeneratorCommand
 
         if ($type !== '') {
             if (preg_match('/^[a-z0-9-]+$/', $type) !== 1) {
-                throw new RuntimeException('The controller type must be lowercase letters, digits and dashes.');
+                throw new RuntimeException(Message::format('The controller type must be lowercase letters, digits and dashes.'));
             }
 
             return 'controller.'.$type.'.stub';

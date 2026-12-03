@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 // Boots the fixture application like an HTTP request and reports what it resolved.
 
 require __DIR__.'/vendor/autoload.php';

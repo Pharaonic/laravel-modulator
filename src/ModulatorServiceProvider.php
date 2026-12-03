@@ -9,6 +9,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Events\Dispatcher;
 use Illuminate\Filesystem\Filesystem;
 use Illuminate\Support\ServiceProvider;
+use Illuminate\Translation\Translator;
 use Illuminate\View\Compilers\BladeCompiler;
 use LogicException;
 use Pharaonic\Laravel\Modulator\Autoload\Autoloader;
@@ -16,6 +17,7 @@ use Pharaonic\Laravel\Modulator\Autoload\FactoryResolver;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\Discovery\PoolResolver;
 use Pharaonic\Laravel\Modulator\Support\DisabledList;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\ModuleResources;
 use Pharaonic\Laravel\Modulator\Support\ViteEntries;
 use RuntimeException;
@@ -27,11 +29,12 @@ final class ModulatorServiceProvider extends ServiceProvider
     public function register(): void
     {
         $this->mergeConfigFrom(__DIR__.'/../config/modulator.php', 'pharaonic.modulator');
+        $this->registerTranslations();
 
         $config = $this->app->make('config');
 
         if (! $config instanceof Repository) {
-            throw new LogicException('The configuration repository is not available.');
+            throw new LogicException(Message::format('The configuration repository is not available.'));
         }
 
         $vendor = $this->app->basePath('vendor');
@@ -90,6 +93,10 @@ final class ModulatorServiceProvider extends ServiceProvider
         $this->publishes([
             __DIR__.'/../config/modulator.php' => $this->app->configPath('pharaonic'.DIRECTORY_SEPARATOR.'modulator.php'),
         ], ['pharaonic', 'laravel-modulator', 'pharaonic-config', 'modulator-config', 'config', 'modulator']);
+
+        $this->publishes([
+            Message::path() => lang_path('vendor'.DIRECTORY_SEPARATOR.Message::NAMESPACE),
+        ], ['pharaonic', 'laravel-modulator', 'pharaonic-translations', 'modulator-translations']);
 
         // Stubs are an opt-in customization, so they are not in the "pharaonic" and "laravel-modulator" tags.
         $this->publishes([
@@ -178,6 +185,25 @@ final class ModulatorServiceProvider extends ServiceProvider
     }
 
     /**
+     * The "modulator" translation namespace is added in register(), so
+     * messages from discovery (which runs there) are translated too.
+     */
+    private function registerTranslations(): void
+    {
+        $add = static function (mixed $translator): void {
+            if ($translator instanceof Translator) {
+                $translator->addNamespace(Message::NAMESPACE, Message::path());
+            }
+        };
+
+        if ($this->app->resolved('translator')) {
+            $add($this->app->make('translator'));
+        }
+
+        $this->app->afterResolving('translator', $add);
+    }
+
+    /**
      * "optimize" also caches the module manifest, "optimize:clear" clears it.
      */
     private function optimizeWithLaravel(): void
@@ -204,13 +230,13 @@ final class ModulatorServiceProvider extends ServiceProvider
             try {
                 if ($event->command === 'optimize') {
                     $manifest->rebuild();
-                    $output->writeln('Module manifest cached.');
+                    $output->writeln(Message::format('Module manifest cached.'));
                 } else {
                     $manifest->clear();
-                    $output->writeln('Module manifest cleared.');
+                    $output->writeln(Message::format('Module manifest cleared.'));
                 }
             } catch (RuntimeException $e) {
-                $output->writeln('<error>Module manifest not cached: '.$e->getMessage().'</error>');
+                $output->writeln('<error>'.Message::format('Module manifest not cached: %s', $e->getMessage()).'</error>');
             }
         });
     }
