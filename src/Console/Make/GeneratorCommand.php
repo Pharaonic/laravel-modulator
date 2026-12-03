@@ -7,10 +7,12 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\Module;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use Pharaonic\Laravel\Modulator\Support\Stubs;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputArgument;
@@ -33,7 +35,8 @@ use Symfony\Component\Console\Input\InputOption;
  */
 abstract class GeneratorCommand extends Command
 {
-    use ResolvesModules;
+    use CanTranslateHelp;
+    use CanResolveModules;
 
     /**
      * Names PHP does not accept as class names.
@@ -77,7 +80,7 @@ abstract class GeneratorCommand extends Command
         [$moduleArgument, $name] = is_string($second) && $second !== '' ? [$first, $second] : [null, $first];
 
         if (! is_string($name) || $name === '') {
-            $this->error('Give the name.');
+            $this->error(Message::format('Give the name.'));
 
             return 1;
         }
@@ -91,7 +94,7 @@ abstract class GeneratorCommand extends Command
         $segments = str_contains($name, '..') ? null : $this->segments($name);
 
         if ($segments === null) {
-            $this->error(sprintf('[%s] is not a valid name.', $name));
+            $this->error(Message::format('[%s] is not a valid name.', $name));
 
             return 1;
         }
@@ -104,7 +107,7 @@ abstract class GeneratorCommand extends Command
             }
 
             if ($this->getDefinition()->hasOption('pest') && $this->option('pest') && ! $this->pestInstalled()) {
-                throw new RuntimeException('--pest needs Pest, and vendor/bin/pest does not exist. Install pestphp/pest, or leave --pest out for a PHPUnit test.');
+                throw new RuntimeException(Message::format('--pest needs Pest, and vendor/bin/pest does not exist. Install pestphp/pest, or leave --pest out for a PHPUnit test.'));
             }
 
             $created = $this->generate($module, $segments, Stubs::fromConfig($config->get('pharaonic.modulator.generation.stubs'), $this->laravel->basePath('stubs'.DIRECTORY_SEPARATOR.'modulator')), $config);
@@ -115,7 +118,7 @@ abstract class GeneratorCommand extends Command
         }
 
         foreach ($created as $file) {
-            $this->info(sprintf('Created [%s].', $this->relative($file)));
+            $this->info(Message::format('Created [%s].', $this->relative($file)));
         }
 
         $status = 0;
@@ -132,7 +135,7 @@ abstract class GeneratorCommand extends Command
     /**
      * @return array<int, array{0: string, 1: int, 2: string}>
      */
-    protected function getArguments()
+    protected function getArguments(): array
     {
         return [
             ['module', InputArgument::REQUIRED, 'The module identity (or the name, to use the module selected with module:use)'],
@@ -143,7 +146,7 @@ abstract class GeneratorCommand extends Command
     /**
      * @return list<array<int, mixed>>
      */
-    protected function getOptions()
+    protected function getOptions(): array
     {
         $options = $this->typeOptions();
 
@@ -273,7 +276,7 @@ abstract class GeneratorCommand extends Command
      */
     protected function write(string $file, string $contents): string
     {
-        Files::put($file, $contents, (bool) $this->option('force'));
+        SafeFilesystem::put($file, $contents, (bool) $this->option('force'));
 
         return $file;
     }
@@ -401,7 +404,7 @@ abstract class GeneratorCommand extends Command
             return true;
         }
 
-        $this->error(sprintf(
+        $this->error(Message::format(
             'Module [%s] comes from the package [%s], which must not be changed. Run "php artisan module:publish %s" to get a local copy, then generate into it.',
             $module->id(),
             $module->package(),
@@ -420,12 +423,12 @@ abstract class GeneratorCommand extends Command
         try {
             $manifest->rebuild();
         } catch (RuntimeException $e) {
-            $this->warn('The module manifest could not be rebuilt: '.$e->getMessage().' Run module:cache.');
+            $this->warn(Message::format('The module manifest could not be rebuilt: %s Run module:cache.', $e->getMessage()));
         }
     }
 
     private function relative(string $path): string
     {
-        return Files::relative($path, $this->laravel->basePath());
+        return SafeFilesystem::relative($path, $this->laravel->basePath());
     }
 }

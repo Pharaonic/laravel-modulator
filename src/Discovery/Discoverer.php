@@ -5,9 +5,10 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Discovery;
 
 use Pharaonic\Laravel\Modulator\Contracts\Pool;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\DirectoryPool;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Throwable;
 
 /**
@@ -65,7 +66,7 @@ final class Discoverer
 
             foreach ($this->walk($pool, $root, '', $legacy) as $source) {
                 if (isset($found[$source->id])) {
-                    $this->diagnostics[] = Diagnostic::error(sprintf(
+                    $this->diagnostics[] = Diagnostic::error(Message::of(
                         'Module [%s] exists twice in pool [%s]: %s and %s. Keep one of them.',
                         $source->id,
                         $pool->name(),
@@ -118,7 +119,7 @@ final class Discoverer
 
             if (! Identity::isValidSegment($name)) {
                 if ($isModule) {
-                    $this->diagnostics[] = Diagnostic::error(sprintf(
+                    $this->diagnostics[] = Diagnostic::error(Message::of(
                         'Directory [%s] in pool [%s] looks like a module but [%s] is not a valid identity segment. Rename it to StudlyCase (letters and digits, starting with an uppercase letter).',
                         $path,
                         $pool->name(),
@@ -132,7 +133,7 @@ final class Discoverer
             $id = $prefix === '' ? $name : $prefix.'/'.$name;
 
             if (count(Identity::segments($id)) > Identity::MAX_DEPTH) {
-                $this->diagnostics[] = Diagnostic::error(sprintf('Module hierarchy at [%s] is deeper than %d levels.', $path, Identity::MAX_DEPTH));
+                $this->diagnostics[] = Diagnostic::error(Message::of('Module hierarchy at [%s] is deeper than %d levels.', $path, Identity::MAX_DEPTH));
 
                 continue;
             }
@@ -196,26 +197,26 @@ final class Discoverer
                 return require $file;
             })($file);
         } catch (Throwable $e) {
-            $this->diagnostics[] = Diagnostic::error(sprintf('Cannot read [%s]: %s', $file, $e->getMessage()), $id);
+            $this->diagnostics[] = Diagnostic::error(Message::of('Cannot read [%s]: %s', $file, $e->getMessage()), $id);
 
             return $definition;
         }
 
         if (! is_array($data)) {
-            $this->diagnostics[] = Diagnostic::error(sprintf('[%s] must return an array.', $file), $id);
+            $this->diagnostics[] = Diagnostic::error(Message::of('[%s] must return an array.', $file), $id);
 
             return $definition;
         }
 
         foreach (array_diff(array_keys($data), ['dependencies', 'exposes']) as $key) {
-            $this->diagnostics[] = Diagnostic::warning(sprintf('Unknown key [%s] in [%s] is ignored.', (string) $key, $file), $id);
+            $this->diagnostics[] = Diagnostic::warning(Message::of('Unknown key [%s] in [%s] is ignored.', (string) $key, $file), $id);
         }
 
         foreach (['dependencies', 'exposes'] as $key) {
             $values = $data[$key] ?? [];
 
             if (! is_array($values)) {
-                $this->diagnostics[] = Diagnostic::error(sprintf('[%s] in [%s] must be a list of strings.', $key, $file), $id);
+                $this->diagnostics[] = Diagnostic::error(Message::of('[%s] in [%s] must be a list of strings.', $key, $file), $id);
 
                 continue;
             }
@@ -226,13 +227,19 @@ final class Discoverer
                     : preg_match('/^[A-Z][A-Za-z0-9]*(\\\\[A-Z][A-Za-z0-9]*)*$/', $value) === 1);
 
                 if (! $valid) {
-                    $this->diagnostics[] = Diagnostic::error(sprintf(
-                        'Invalid entry %s in [%s] of [%s]: %s',
-                        is_scalar($value) ? '['.$value.']' : 'of type '.gettype($value),
-                        $key,
-                        $file,
-                        $key === 'dependencies' ? 'expected another module identity such as "Catalog" or "Commerce/Checkout".' : 'expected a namespace relative to the module, such as "Contracts".'
-                    ), $id);
+                    $entry = is_scalar($value) ? (string) $value : gettype($value);
+
+                    if ($key === 'dependencies') {
+                        $message = is_scalar($value)
+                            ? Message::of('Invalid entry [%s] in [%s] of [%s]: expected another module identity such as "Catalog" or "Commerce/Checkout".', $entry, $key, $file)
+                            : Message::of('Invalid entry of type %s in [%s] of [%s]: expected another module identity such as "Catalog" or "Commerce/Checkout".', $entry, $key, $file);
+                    } else {
+                        $message = is_scalar($value)
+                            ? Message::of('Invalid entry [%s] in [%s] of [%s]: expected a namespace relative to the module, such as "Contracts".', $entry, $key, $file)
+                            : Message::of('Invalid entry of type %s in [%s] of [%s]: expected a namespace relative to the module, such as "Contracts".', $entry, $key, $file);
+                    }
+
+                    $this->diagnostics[] = Diagnostic::error($message, $id);
 
                     continue;
                 }

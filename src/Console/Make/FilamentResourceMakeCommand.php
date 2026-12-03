@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use Pharaonic\Laravel\Modulator\Module;
 use Pharaonic\Laravel\Modulator\Support\FilamentSchema;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\Stubs;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;
@@ -48,7 +49,7 @@ final class FilamentResourceMakeCommand extends GeneratorCommand
     {
         return class_exists('Filament\\Resources\\Resource')
             ? null
-            : 'Filament resources need filament/filament. Install it with "composer require filament/filament".';
+            : Message::format('Filament resources need filament/filament. Install it with "composer require filament/filament".');
     }
 
     /**
@@ -158,7 +159,7 @@ final class FilamentResourceMakeCommand extends GeneratorCommand
     private function schema(string $model): array
     {
         if (! class_exists($model)) {
-            throw new RuntimeException(sprintf('--generate reads the columns of the model [%s], which does not exist yet. Create it first, or leave --generate out.', $model));
+            throw new RuntimeException(Message::format('--generate reads the columns of the model [%s], which does not exist yet. Create it first, or leave --generate out.', $model));
         }
 
         try {
@@ -166,7 +167,7 @@ final class FilamentResourceMakeCommand extends GeneratorCommand
 
             return [$schema->form($model), $schema->table($model)];
         } catch (Throwable $e) {
-            throw new RuntimeException('--generate could not read the model\'s table: '.$e->getMessage(), 0, $e);
+            throw new RuntimeException(Message::format('--generate could not read the model\'s table: %s', $e->getMessage()), 0, $e);
         }
     }
 

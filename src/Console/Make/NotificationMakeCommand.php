@@ -7,6 +7,7 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use Pharaonic\Laravel\Modulator\Module;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -47,7 +48,7 @@ final class NotificationMakeCommand extends GeneratorCommand
         $name = is_string($markdown) && $markdown !== '' ? $markdown : 'mail.'.Str::kebab($class);
 
         if (preg_match('/^[A-Za-z0-9_-]+(\.[A-Za-z0-9_-]+)*$/', $name) !== 1) {
-            throw new RuntimeException(sprintf('[%s] is not a valid view name.', $name));
+            throw new RuntimeException(Message::format('[%s] is not a valid view name.', $name));
         }
 
         $replace['view'] = $module->slug().'::'.$name;
