@@ -6,14 +6,17 @@ namespace Pharaonic\Laravel\Modulator\Console\Discovery;
 
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
-use Pharaonic\Laravel\Modulator\Concerns\ReportsDiagnostics;
+use Pharaonic\Laravel\Modulator\Concerns\CanReportDiagnostics;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Throwable;
 
 final class DiscoverCommand extends Command
 {
-    use ReportsDiagnostics;
+    use CanTranslateHelp;
+    use CanReportDiagnostics;
 
     /**
      * @var string
@@ -39,17 +42,17 @@ final class DiscoverCommand extends Command
         $rows = [];
 
         foreach ($registry->all() as $module) {
-            $rows[] = [$module->id(), $module->pool(), $module->isEnabled() ? 'enabled' : 'disabled'];
+            $rows[] = [$module->id(), $module->pool(), $module->isEnabled() ? Message::format('enabled') : Message::format('disabled')];
         }
 
         if ($rows === []) {
-            $this->line('No modules found.');
+            $this->line(Message::format('No modules found.'));
         } else {
-            $this->table(['Module', 'Pool', 'Status'], $rows);
+            $this->table([Message::format('Module'), Message::format('Pool'), Message::format('Status')], $rows);
         }
 
         $this->reportDiagnostics($registry->diagnostics());
-        $this->info('Module manifest written to '.$manifest->path().'.');
+        $this->info(Message::format('Module manifest written to %s.', $manifest->path()));
 
         return 0;
     }

@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Management;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 
 final class ListCommand extends Command
 {
-    use ResolvesModules;
+    use CanTranslateHelp;
+    use CanResolveModules;
 
     /**
      * @var string
@@ -29,7 +32,7 @@ final class ListCommand extends Command
         foreach ($this->registry()->all() as $module) {
             $rows[] = [
                 $module->id(),
-                $module->isEnabled() ? 'enabled' : 'disabled',
+                $module->isEnabled() ? Message::format('enabled') : Message::format('disabled'),
                 $module->pool(),
                 $module->package() ?? '-',
                 $this->relative($module->path()),
@@ -37,18 +40,18 @@ final class ListCommand extends Command
         }
 
         if ($rows === []) {
-            $this->line('No modules found. Create one with module:make.');
+            $this->line(Message::format('No modules found. Create one with module:make.'));
 
             return 0;
         }
 
-        $this->table(['Module', 'Status', 'Pool', 'Package', 'Path'], $rows);
+        $this->table([Message::format('Module'), Message::format('Status'), Message::format('Pool'), Message::format('Package'), Message::format('Path')], $rows);
 
         return 0;
     }
 
     private function relative(string $path): string
     {
-        return Files::relative($path, $this->laravel->basePath());
+        return SafeFilesystem::relative($path, $this->laravel->basePath());
     }
 }

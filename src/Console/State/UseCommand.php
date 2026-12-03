@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\State;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 final class UseCommand extends Command
 {
-    use ResolvesModules;
+    use CanTranslateHelp;
+    use CanResolveModules;
 
     /**
      * @var string
@@ -28,7 +31,7 @@ final class UseCommand extends Command
     {
         if ($this->option('clear')) {
             $this->moduleContext()->clear();
-            $this->info('No module is selected now.');
+            $this->info(Message::format('No module is selected now.'));
 
             return 0;
         }
@@ -36,7 +39,7 @@ final class UseCommand extends Command
         $id = $this->argument('module');
 
         if (! is_string($id) || $id === '') {
-            $this->error('Give the module identity, e.g. "module:use Shop", or use --clear.');
+            $this->error(Message::format('Give the module identity, e.g. "module:use Shop", or use --clear.'));
 
             return 1;
         }
@@ -55,11 +58,11 @@ final class UseCommand extends Command
             return 1;
         }
 
-        $this->info(sprintf('Module [%s] is selected for your console.', $module->id()));
-        $this->line('Commands that take a module use it when you leave the module out, on interactive consoles only (never in CI or production).');
+        $this->info(Message::format('Module [%s] is selected for your console.', $module->id()));
+        $this->line(Message::format('Commands that take a module use it when you leave the module out, on interactive consoles only (never in CI or production).'));
 
         if (! $module->isEnabled()) {
-            $this->warn('The module is disabled: '.$module->disabledReason());
+            $this->warn(Message::format('The module is disabled: %s', (string) $module->disabledReason()));
         }
 
         return 0;

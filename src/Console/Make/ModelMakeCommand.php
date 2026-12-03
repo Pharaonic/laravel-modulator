@@ -7,6 +7,7 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use Pharaonic\Laravel\Modulator\Module;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Symfony\Component\Console\Input\InputOption;
 
 final class ModelMakeCommand extends GeneratorCommand
@@ -46,7 +47,7 @@ final class ModelMakeCommand extends GeneratorCommand
 
     protected function requirement(): ?string
     {
-        return $this->option('pivot') && $this->option('morph-pivot') ? 'The pivot and morph-pivot options cannot be combined.' : null;
+        return $this->option('pivot') && $this->option('morph-pivot') ? Message::format('The pivot and morph-pivot options cannot be combined.') : null;
     }
 
     protected function build(Module $module, string $class, array $segments, array $replace, Repository $config): array

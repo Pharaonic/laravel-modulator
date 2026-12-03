@@ -5,7 +5,9 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Database;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Symfony\Component\Console\Input\InputArgument;
 use Symfony\Component\Console\Input\InputOption;
 
@@ -23,7 +25,8 @@ use Symfony\Component\Console\Input\InputOption;
  */
 abstract class MigrationCommand extends Command
 {
-    use ResolvesModules;
+    use CanTranslateHelp;
+    use CanResolveModules;
 
     /**
      * Laravel's command, e.g. "migrate:rollback".
@@ -48,7 +51,7 @@ abstract class MigrationCommand extends Command
         $path = $module->path('database/migrations');
 
         if (! is_dir($path)) {
-            $this->line(sprintf('Module [%s] has no database/migrations directory.', $module->id()));
+            $this->line(Message::format('Module [%s] has no database/migrations directory.', $module->id()));
 
             return 0;
         }
@@ -83,7 +86,7 @@ abstract class MigrationCommand extends Command
     /**
      * @return array<int, array{0: string, 1: int, 2: string}>
      */
-    protected function getArguments()
+    protected function getArguments(): array
     {
         return [['module', InputArgument::OPTIONAL, 'The module identity, e.g. Shop or Commerce/Checkout']];
     }
@@ -91,7 +94,7 @@ abstract class MigrationCommand extends Command
     /**
      * @return array<int, array{0: string, 1: string|null, 2: int, 3: string}>
      */
-    protected function getOptions()
+    protected function getOptions(): array
     {
         $definitions = [
             'database' => ['database', null, InputOption::VALUE_REQUIRED, 'The database connection to use'],

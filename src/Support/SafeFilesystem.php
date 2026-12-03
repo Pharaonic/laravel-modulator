@@ -12,7 +12,7 @@ use RuntimeException;
  *
  * @internal
  */
-final class Files
+final class SafeFilesystem
 {
     /**
      * Write a file atomically: a temporary file in the same directory is
@@ -29,11 +29,11 @@ final class Files
         $directory = dirname($path);
 
         if (! is_dir($directory) && ! @mkdir($directory, 0755, true) && ! is_dir($directory)) {
-            throw new RuntimeException(sprintf('Cannot create the directory [%s].', $directory));
+            throw new RuntimeException(Message::format('Cannot create the directory [%s].', $directory));
         }
 
         if (! is_writable($directory)) {
-            throw new RuntimeException(sprintf('The directory [%s] is not writable.', $directory));
+            throw new RuntimeException(Message::format('The directory [%s] is not writable.', $directory));
         }
 
         $temporary = $directory.DIRECTORY_SEPARATOR.'.'.basename($path).'.'.bin2hex(random_bytes(6)).'.tmp';
@@ -41,7 +41,7 @@ final class Files
         if (@file_put_contents($temporary, $contents) !== strlen($contents)) {
             @unlink($temporary);
 
-            throw new RuntimeException(sprintf('Cannot write [%s].', $path));
+            throw new RuntimeException(Message::format('Cannot write [%s].', $path));
         }
 
         if (is_file($path)) {
@@ -69,8 +69,8 @@ final class Files
             @unlink($temporary);
 
             throw new RuntimeException(file_exists($path) && ! $overwrite
-                ? sprintf('[%s] already exists.', $path)
-                : sprintf('Cannot write [%s].', $path));
+                ? Message::format('[%s] already exists.', $path)
+                : Message::format('Cannot write [%s].', $path));
         }
     }
 
@@ -88,7 +88,7 @@ final class Files
         $files = new Filesystem;
 
         if (! $files->copyDirectory($from, $to)) {
-            throw new RuntimeException(sprintf('Cannot move [%s] to [%s].', $from, $to));
+            throw new RuntimeException(Message::format('Cannot move [%s] to [%s].', $from, $to));
         }
 
         self::deleteDirectory($from);
@@ -233,7 +233,7 @@ final class Files
         $root = $storage.DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'modulator';
 
         if (! is_dir($root) && ! @mkdir($root, 0755, true) && ! is_dir($root)) {
-            throw new RuntimeException(sprintf('Cannot create the directory [%s]. Make storage/framework writable.', $root));
+            throw new RuntimeException(Message::format('Cannot create the directory [%s]. Make storage/framework writable.', $root));
         }
 
         if (! is_file($root.DIRECTORY_SEPARATOR.'.gitignore')) {
@@ -247,7 +247,7 @@ final class Files
         $directory = $root.DIRECTORY_SEPARATOR.$name;
 
         if (! is_dir($directory) && ! @mkdir($directory, 0755, true) && ! is_dir($directory)) {
-            throw new RuntimeException(sprintf('Cannot create the directory [%s].', $directory));
+            throw new RuntimeException(Message::format('Cannot create the directory [%s].', $directory));
         }
 
         return $directory;
@@ -263,18 +263,18 @@ final class Files
      *
      * @throws RuntimeException
      */
-    public static function locked(string $storage, string $name, callable $callback)
+    public static function locked(string $storage, string $name, callable $callback): mixed
     {
         $file = self::workspace($storage).DIRECTORY_SEPARATOR.$name.'.lock';
         $handle = @fopen($file, 'c');
 
         if ($handle === false) {
-            throw new RuntimeException(sprintf('Cannot open the lock file [%s].', $file));
+            throw new RuntimeException(Message::format('Cannot open the lock file [%s].', $file));
         }
 
         try {
             if (! flock($handle, LOCK_EX)) {
-                throw new RuntimeException(sprintf('Cannot lock [%s].', $file));
+                throw new RuntimeException(Message::format('Cannot lock [%s].', $file));
             }
 
             return $callback();
