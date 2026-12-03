@@ -6,9 +6,11 @@ namespace Pharaonic\Laravel\Modulator\Console\Discovery;
 
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
-use Pharaonic\Laravel\Modulator\Concerns\ReportsDiagnostics;
+use Pharaonic\Laravel\Modulator\Concerns\CanReportDiagnostics;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Throwable;
 
 /**
@@ -18,7 +20,8 @@ use Throwable;
  */
 final class CacheCommand extends Command
 {
-    use ReportsDiagnostics;
+    use CanTranslateHelp;
+    use CanReportDiagnostics;
 
     /**
      * @var string
@@ -45,7 +48,7 @@ final class CacheCommand extends Command
 
         if ($errors > 0) {
             $manifest->clear();
-            $this->error(sprintf('Module cache not written: %d error(s). Fix them and run module:cache again.', $errors));
+            $this->error(Message::format('Module cache not written: %d error(s). Fix them and run module:cache again.', $errors));
 
             return 1;
         }
@@ -56,7 +59,7 @@ final class CacheCommand extends Command
             $classes += count($map);
         }
 
-        $this->info(sprintf('Modules cached: %d module(s), %d class(es).', count($registry->all()), $classes));
+        $this->info(Message::format('Modules cached: %d module(s), %d class(es).', count($registry->all()), $classes));
 
         return 0;
     }

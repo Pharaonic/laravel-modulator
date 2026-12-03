@@ -7,9 +7,10 @@ namespace Pharaonic\Laravel\Modulator\Discovery;
 use Illuminate\Contracts\Container\Container;
 use InvalidArgumentException;
 use Pharaonic\Laravel\Modulator\Contracts\Pool;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\DirectoryPool;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 
 /**
  * Turns `pharaonic.modulator.pools` and the pools that installed Composer
@@ -36,10 +37,10 @@ final class PoolResolver
      *
      * @throws InvalidArgumentException
      */
-    public function configured($config): array
+    public function configured(mixed $config): array
     {
         if (! is_array($config)) {
-            throw new InvalidArgumentException('[pharaonic.modulator.pools] must be an array of pools.');
+            throw new InvalidArgumentException(Message::format('[pharaonic.modulator.pools] must be an array of pools.'));
         }
 
         $pools = [];
@@ -51,7 +52,7 @@ final class PoolResolver
                 $instance = $this->container->make($pool);
 
                 if (! $instance instanceof Pool) {
-                    throw new InvalidArgumentException(sprintf('Pool [%s] class [%s] must implement %s.', $name, $pool, Pool::class));
+                    throw new InvalidArgumentException(Message::format('Pool [%s] class [%s] must implement %s.', $name, $pool, Pool::class));
                 }
 
                 $pools[] = $instance;
@@ -60,18 +61,18 @@ final class PoolResolver
             }
 
             if (! is_array($pool) || ! isset($pool['path']) || ! is_string($pool['path']) || $pool['path'] === '') {
-                throw new InvalidArgumentException(sprintf('Pool [%s] needs a "path" string, or a class name implementing %s.', $name, Pool::class));
+                throw new InvalidArgumentException(Message::format('Pool [%s] needs a "path" string, or a class name implementing %s.', $name, Pool::class));
             }
 
             $namespace = $pool['namespace'] ?? 'Modules';
             $priority = $pool['priority'] ?? 0;
 
             if (! is_string($namespace) || ! $this->isValidNamespace($namespace)) {
-                throw new InvalidArgumentException(sprintf('Pool [%s] has an invalid "namespace".', $name));
+                throw new InvalidArgumentException(Message::format('Pool [%s] has an invalid "namespace".', $name));
             }
 
             if (! is_int($priority)) {
-                throw new InvalidArgumentException(sprintf('Pool [%s] "priority" must be an integer.', $name));
+                throw new InvalidArgumentException(Message::format('Pool [%s] "priority" must be an integer.', $name));
             }
 
             $pools[] = new DirectoryPool($name, $pool['path'], $namespace, $priority, null, (bool) ($pool['legacy'] ?? false));
@@ -105,7 +106,7 @@ final class PoolResolver
         $packages = is_array($installed) && isset($installed['packages']) ? $installed['packages'] : $installed;
 
         if (! is_array($packages)) {
-            return ['pools' => [], 'diagnostics' => [Diagnostic::warning(sprintf('Cannot read [%s].', $file))]];
+            return ['pools' => [], 'diagnostics' => [Diagnostic::warning(Message::of('Cannot read [%s].', $file))]];
         }
 
         foreach ($packages as $package) {
@@ -126,7 +127,7 @@ final class PoolResolver
             $root = $this->installPath($package, $name);
 
             if (! is_array($declared) || $root === null) {
-                $diagnostics[] = Diagnostic::error(sprintf('Package [%s] declares invalid modulator pools.', $name));
+                $diagnostics[] = Diagnostic::error(Message::of('Package [%s] declares invalid modulator pools.', $name));
 
                 continue;
             }
@@ -142,15 +143,15 @@ final class PoolResolver
                 $priority = is_array($pool) ? ($pool['priority'] ?? self::PACKAGE_PRIORITY) : null;
 
                 if (! is_string($path) || ! is_string($namespace) || ! is_int($priority) || ! $this->isValidNamespace($namespace)) {
-                    $diagnostics[] = Diagnostic::error(sprintf('Package [%s] pool #%d needs a relative "path", an optional "namespace" and an optional integer "priority".', $name, $index + 1));
+                    $diagnostics[] = Diagnostic::error(Message::of('Package [%s] pool #%d needs a relative "path", an optional "namespace" and an optional integer "priority".', $name, $index + 1));
 
                     continue;
                 }
 
                 $directory = realpath($root.DIRECTORY_SEPARATOR.$path);
 
-                if ($directory === false || ! Files::within($directory, $root)) {
-                    $diagnostics[] = Diagnostic::error(sprintf('Package [%s] pool path [%s] does not exist inside the package.', $name, $path));
+                if ($directory === false || ! SafeFilesystem::within($directory, $root)) {
+                    $diagnostics[] = Diagnostic::error(Message::of('Package [%s] pool path [%s] does not exist inside the package.', $name, $path));
 
                     continue;
                 }

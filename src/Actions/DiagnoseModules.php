@@ -8,9 +8,10 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Support\ServiceProvider;
 use Pharaonic\Laravel\Modulator\Autoload\Autoloader;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\ModuleLock;
 use RuntimeException;
 
@@ -60,7 +61,7 @@ final class DiagnoseModules
 
         if (! $this->manifest->isCacheEnabled()) {
             return $this->app->environment() === 'production'
-                ? [Diagnostic::warning('Discovery caching is off (pharaonic.modulator.discovery.cache) in production: every request scans the module pools.')]
+                ? [Diagnostic::warning(Message::of('Discovery caching is off (pharaonic.modulator.discovery.cache) in production: every request scans the module pools.'))]
                 : [];
         }
 
@@ -69,17 +70,16 @@ final class DiagnoseModules
 
         if ($cached === null) {
             $diagnostics[] = $authoritative
-                ? Diagnostic::error('The module manifest is not cached and Composer\'s class map is authoritative. Run "php artisan module:cache" after "composer dump-autoload -a".')
-                : Diagnostic::warning('The module manifest is not cached: modules are discovered on every request. Run "php artisan module:cache" when deploying.');
+                ? Diagnostic::error(Message::of('The module manifest is not cached and Composer\'s class map is authoritative. Run "php artisan module:cache" after "composer dump-autoload -a".'))
+                : Diagnostic::warning(Message::of('The module manifest is not cached: modules are discovered on every request. Run "php artisan module:cache" when deploying.'));
 
             if (! is_writable(dirname($this->manifest->path()))) {
-                $diagnostics[] = Diagnostic::warning(sprintf('[%s] is not writable, so the module manifest cannot be cached.', dirname($this->manifest->path())));
+                $diagnostics[] = Diagnostic::warning(Message::of('[%s] is not writable, so the module manifest cannot be cached.', dirname($this->manifest->path())));
             }
         } elseif ($cached['sources'] !== $fresh['sources'] || $cached['classmap'] !== $fresh['classmap']) {
-            $message = 'The cached module manifest is out of date (modules or classes changed). Run "php artisan module:cache".';
             $diagnostics[] = $authoritative
-                ? Diagnostic::error($message.' Composer\'s class map is authoritative, so new classes do not load until then.')
-                : Diagnostic::warning($message);
+                ? Diagnostic::error(Message::of('The cached module manifest is out of date (modules or classes changed). Run "php artisan module:cache". Composer\'s class map is authoritative, so new classes do not load until then.'))
+                : Diagnostic::warning(Message::of('The cached module manifest is out of date (modules or classes changed). Run "php artisan module:cache".'));
         }
 
         return $diagnostics;
@@ -108,9 +108,9 @@ final class DiagnoseModules
                 $isProvider = class_exists($class) && is_subclass_of($class, ServiceProvider::class);
 
                 if ($name === $conventional && ! $isProvider) {
-                    $diagnostics[] = Diagnostic::error(sprintf('[%s] does not declare the service provider [%s].', $file, $class), $module->id());
+                    $diagnostics[] = Diagnostic::error(Message::of('[%s] does not declare the service provider [%s].', $file, $class), $module->id());
                 } elseif ($name !== $conventional && $isProvider) {
-                    $diagnostics[] = Diagnostic::warning(sprintf('[%s] is not registered automatically: only [%s] is. Register it from that provider.', $class, $conventional), $module->id());
+                    $diagnostics[] = Diagnostic::warning(Message::of('[%s] is not registered automatically: only [%s] is. Register it from that provider.', $class, $conventional), $module->id());
                 }
             }
         }
@@ -156,7 +156,7 @@ final class DiagnoseModules
             }
 
             if ($package === null) {
-                $diagnostics[] = Diagnostic::warning(sprintf('[%s] was published from [%s], which no longer provides it. The local copy is now the only one; delete its %s to stop this check.', $id, $lock['package'], ModuleLock::FILE), $id);
+                $diagnostics[] = Diagnostic::warning(Message::of('[%s] was published from [%s], which no longer provides it. The local copy is now the only one; delete its %s to stop this check.', $id, $lock['package'], ModuleLock::FILE), $id);
 
                 continue;
             }
@@ -172,20 +172,20 @@ final class DiagnoseModules
             }
 
             $installed = ModuleLock::installed($this->app->basePath('vendor'), $lock['package']);
-            $message = sprintf(
+            $message = Message::format(
                 '[%s] was published from %s %s, and the package (now %s) changed since: %s.',
                 $id,
                 $lock['package'],
-                $lock['version'] ?? '(unknown version)',
-                $installed['version'] ?? 'unknown',
+                $lock['version'] ?? Message::format('(unknown version)'),
+                $installed['version'] ?? Message::format('unknown'),
                 $this->list(array_merge($changes['package'], $changes['both']))
             );
 
             if ($changes['both'] !== []) {
-                $message .= sprintf(' Changed in both the package and your copy: %s.', $this->list($changes['both']));
+                $message .= Message::format(' Changed in both the package and your copy: %s.', $this->list($changes['both']));
             }
 
-            $diagnostics[] = Diagnostic::warning($message.sprintf(' Compare them, then bring the changes into your copy, or run "php artisan module:publish %s --force" to take the package version (your copy is kept as a backup).', $id), $id);
+            $diagnostics[] = Diagnostic::warning($message.Message::format(' Compare them, then bring the changes into your copy, or run "php artisan module:publish %s --force" to take the package version (your copy is kept as a backup).', $id), $id);
         }
 
         return $diagnostics;
@@ -199,7 +199,7 @@ final class DiagnoseModules
         sort($files, SORT_STRING);
         $shown = array_slice($files, 0, 10);
 
-        return implode(', ', $shown).(count($files) > 10 ? sprintf(' and %d more', count($files) - 10) : '');
+        return implode(', ', $shown).(count($files) > 10 ? Message::format(' and %d more', count($files) - 10) : '');
     }
 
     /**
@@ -211,7 +211,7 @@ final class DiagnoseModules
         $cached = $this->app->bootstrapPath('cache'.DIRECTORY_SEPARATOR.'config.php');
 
         if ($this->app->configurationIsCached() && is_file($file) && is_file($cached) && filemtime($file) > filemtime($cached)) {
-            return [Diagnostic::warning('config/pharaonic/modulator.php changed after "config:cache": the application still uses the cached module states. Run "php artisan config:cache".')];
+            return [Diagnostic::warning(Message::of('config/pharaonic/modulator.php changed after "config:cache": the application still uses the cached module states. Run "php artisan config:cache".'))];
         }
 
         return [];
