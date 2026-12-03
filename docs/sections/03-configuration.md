@@ -73,3 +73,21 @@ final class TenantPool implements Pool
     'tenant' => App\Modules\TenantPool::class,
 ],
 ```
+
+### Translations
+
+Every message of the package (command output, command help, errors and `module:doctor` findings) is translated through Laravel's translator, in English and Arabic, and follows the application locale. Publish the files to change a message or add a language:
+
+```bash title="Terminal" no-line-numbers
+php artisan vendor:publish --tag=modulator-translations
+```
+
+They are copied to `lang/vendor/modulator/<locale>/messages.php`. Each key is the English message and each value its translation; `%s` and `%d` are the values filled in, in order (use `%1$s`, `%2$s` to change their order):
+
+```php title="lang/vendor/modulator/ar/messages.php"
+return [
+    'Module [%s] does not exist.' => 'الوحدة [%s] غير موجودة.',
+];
+```
+
+A message missing from a locale falls back to the application's fallback locale, then to English. Command help is translated when Artisan builds the commands, in the locale of that moment.
