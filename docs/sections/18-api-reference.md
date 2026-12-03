@@ -57,3 +57,5 @@
 ### Publish Tags
 
 `pharaonic`, `laravel-modulator`, `pharaonic-config`, `modulator-config`. The 1.x tags `config` and `modulator` still work and are deprecated.
+
+Translations: `pharaonic`, `laravel-modulator`, `pharaonic-translations`, `modulator-translations`. Stubs: `modulator-stubs`, `pharaonic-stubs`.
