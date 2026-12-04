@@ -2,16 +2,13 @@
 
 declare(strict_types=1);
 
-namespace Pharaonic\Laravel\Modulator\Tests\Unit\Actions;
-
 use Pharaonic\Laravel\Modulator\Actions\CheckBoundaries;
 use Pharaonic\Laravel\Modulator\Tests\Unit\FilesystemTestCase;
 
-class CheckBoundariesTest extends FilesystemTestCase
-{
-    public function test_it_collects_imports_and_qualified_names(): void
-    {
-        $file = $this->write('a.php', <<<'PHP'
+uses(FilesystemTestCase::class);
+
+test('it collects imports and qualified names', function () {
+    $file = $this->write('a.php', <<<'PHP'
 <?php
 
 namespace Modules\Shop\Http;
@@ -36,23 +33,22 @@ class Controller
 }
 PHP);
 
-        $references = array_keys((new CheckBoundaries)->references($file));
-        sort($references);
+    $references = array_keys((new CheckBoundaries)->references($file));
+    sort($references);
 
-        $this->assertSame([
-            'Modules\\Billing\\Contracts\\Payable',
-            'Modules\\Billing\\Contracts\\Payable\\Thing',
-            'Modules\\Billing\\Invoice',
-            'Modules\\Catalog\\Models\\Product',
-            'Modules\\Reports\\Report',
-            'Modules\\Shared\\Concerns\\Loggable',
-            'Modules\\Shop\\Http\\Models\\Cart',
-        ], $references);
-    }
+    $this->assertSame([
+        'Modules\\Billing\\Contracts\\Payable',
+        'Modules\\Billing\\Contracts\\Payable\\Thing',
+        'Modules\\Billing\\Invoice',
+        'Modules\\Catalog\\Models\\Product',
+        'Modules\\Reports\\Report',
+        'Modules\\Shared\\Concerns\\Loggable',
+        'Modules\\Shop\\Http\\Models\\Cart',
+    ], $references);
+});
 
-    public function test_closure_use_at_the_top_level_is_not_an_import(): void
-    {
-        $file = $this->write('routes.php', <<<'PHP'
+test('closure use at the top level is not an import', function () {
+    $file = $this->write('routes.php', <<<'PHP'
 <?php
 
 use Illuminate\Support\Facades\Route;
@@ -64,9 +60,8 @@ Route::get('/', function () use ($name) {
 });
 PHP);
 
-        $references = (new CheckBoundaries)->references($file);
+    $references = (new CheckBoundaries)->references($file);
 
-        $this->assertArrayHasKey('Modules\\Catalog\\Models\\Product', $references);
-        $this->assertSame(8, $references['Modules\\Catalog\\Models\\Product']);
-    }
-}
+    $this->assertArrayHasKey('Modules\\Catalog\\Models\\Product', $references);
+    $this->assertSame(8, $references['Modules\\Catalog\\Models\\Product']);
+});
