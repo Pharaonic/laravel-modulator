@@ -8,13 +8,16 @@ use Illuminate\Console\Command;
 use Illuminate\Routing\Route;
 use Illuminate\Routing\Router;
 use Illuminate\Support\Arr;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Module;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Throwable;
 
 final class RoutesCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -61,7 +64,7 @@ final class RoutesCommand extends Command
         $sort = is_string($sort) && $sort !== '' ? strtolower($sort) : 'module';
 
         if ($columns === null || ! in_array($sort, self::COLUMNS, true)) {
-            $this->error(sprintf('Unknown column. Use: %s.', implode(', ', self::COLUMNS)));
+            $this->error(Message::format('Unknown column. Use: %s.', implode(', ', self::COLUMNS)));
 
             return 1;
         }
@@ -113,13 +116,13 @@ final class RoutesCommand extends Command
         }
 
         if ($rows === []) {
-            $this->line($only === null ? 'No module routes.' : sprintf('Module [%s] has no routes.', $only->id()));
+            $this->line($only === null ? Message::format('No module routes.') : Message::format('Module [%s] has no routes.', $only->id()));
 
             return 0;
         }
 
         $this->table(array_map(static function (string $column): string {
-            return $column === 'uri' ? 'URI' : ucfirst($column);
+            return Message::format($column === 'uri' ? 'URI' : ucfirst($column));
         }, $columns), array_map('array_values', $rows));
 
         return 0;

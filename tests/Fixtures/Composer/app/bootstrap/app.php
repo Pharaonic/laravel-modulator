@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 $app = new Illuminate\Foundation\Application(dirname(__DIR__));
 
 $app->singleton(Illuminate\Contracts\Http\Kernel::class, App\Http\Kernel::class);

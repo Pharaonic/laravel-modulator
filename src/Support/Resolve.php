@@ -28,7 +28,7 @@ final class Resolve
         $object = $container->make($class);
 
         if (! $object instanceof $class) {
-            throw new LogicException(sprintf('[%s] is not available.', $class));
+            throw new LogicException(Message::format('[%s] is not available.', $class));
         }
 
         return $object;

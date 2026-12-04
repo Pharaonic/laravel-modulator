@@ -5,14 +5,17 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Make;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 /**
  * Runs Laravel's own make:migration into the module's database/migrations.
  */
 final class MigrationMakeCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -36,7 +39,7 @@ final class MigrationMakeCommand extends Command
         [$moduleArgument, $name] = is_string($second) && $second !== '' ? [$first, $second] : [null, $first];
 
         if (! is_string($name) || preg_match('/^[A-Za-z0-9_]+$/', $name) !== 1) {
-            $this->error('Give the migration name, in snake_case (letters, digits and underscores).');
+            $this->error(Message::format('Give the migration name, in snake_case (letters, digits and underscores).'));
 
             return 1;
         }
@@ -48,7 +51,7 @@ final class MigrationMakeCommand extends Command
         }
 
         if ($module->package() !== null) {
-            $this->error(sprintf('Module [%s] comes from the package [%s], which must not be changed. Run "php artisan module:publish %s" first.', $module->id(), $module->package(), $module->id()));
+            $this->error(Message::format('Module [%s] comes from the package [%s], which must not be changed. Run "php artisan module:publish %s" first.', $module->id(), $module->package(), $module->id()));
 
             return 1;
         }
@@ -56,7 +59,7 @@ final class MigrationMakeCommand extends Command
         $path = $module->path('database/migrations');
 
         if (! is_dir($path) && ! @mkdir($path, 0755, true) && ! is_dir($path)) {
-            $this->error(sprintf('Cannot create [%s].', $path));
+            $this->error(Message::format('Cannot create [%s].', $path));
 
             return 1;
         }

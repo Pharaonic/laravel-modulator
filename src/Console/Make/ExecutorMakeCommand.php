@@ -5,8 +5,10 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Make;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Support\ExecutorPaths;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\ViteEntries;
 
 /**
@@ -15,7 +17,8 @@ use Pharaonic\Laravel\Modulator\Support\ViteEntries;
  */
 final class ExecutorMakeCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -32,7 +35,7 @@ final class ExecutorMakeCommand extends Command
     public function handle(): int
     {
         if (! $this->laravel->bound(ExecutorPaths::MANAGER)) {
-            $this->error('Executors need pharaonic/laravel-executor. Install it with "composer require pharaonic/laravel-executor".');
+            $this->error(Message::format('Executors need pharaonic/laravel-executor. Install it with "composer require pharaonic/laravel-executor".'));
 
             return 1;
         }
@@ -44,7 +47,7 @@ final class ExecutorMakeCommand extends Command
         }
 
         if ($module->package() !== null) {
-            $this->error(sprintf(
+            $this->error(Message::format(
                 'Module [%s] comes from the package [%s], which must not be changed. Run "php artisan module:publish %s" to get a local copy, then generate into it.',
                 $module->id(),
                 $module->package(),
@@ -57,7 +60,7 @@ final class ExecutorMakeCommand extends Command
         $directory = ViteEntries::relative($module->path(ExecutorPaths::DIRECTORY), $this->laravel->basePath());
 
         if (str_starts_with($directory, '/') || preg_match('/^[A-Za-z]:\//', $directory) === 1) {
-            $this->error(sprintf('Module [%s] is outside the project directory, where make:executor writes.', $module->id()));
+            $this->error(Message::format('Module [%s] is outside the project directory, where make:executor writes.', $module->id()));
 
             return 1;
         }

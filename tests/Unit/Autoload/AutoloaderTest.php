@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit\Autoload;
 
 use Pharaonic\Laravel\Modulator\Autoload\Autoloader;
@@ -42,8 +44,8 @@ class AutoloaderTest extends FilesystemTestCase
 
         $this->assertCount(2, $conflicts);
         $this->assertTrue($conflicts[0]->isError());
-        $this->assertStringContainsString('Composer maps [Modules\\Shop\\Models\\Product]', $conflicts[0]->message);
-        $this->assertStringContainsString('Composer maps the namespace [Modules\\Shop\\]', $conflicts[1]->message);
+        $this->assertStringContainsString('Composer maps [Modules\\Shop\\Models\\Product]', $conflicts[0]->message());
+        $this->assertStringContainsString('Composer maps the namespace [Modules\\Shop\\]', $conflicts[1]->message());
     }
 
     public function test_a_broader_prefix_reaching_another_module_copy_is_a_warning(): void
