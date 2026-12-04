@@ -26,7 +26,9 @@ The manifest holds absolute paths, like Laravel's configuration cache: build it 
 
 ### Long-Running Workers
 
-Modules are resolved once, when the application boots: discovery, the module class maps, providers, routes, config and `helpers.php`. A process that keeps the application booted keeps that state until it restarts. After publishing, deleting, enabling or disabling a module, run `php artisan queue:restart`, and rebuild route and config caches if you use them.
+Modules are resolved once, when the application boots: discovery, the module class maps, providers, routes, config and `helpers.php`. A process that keeps the application booted keeps that state until it restarts. After making, publishing, deleting, enabling or disabling a module, run `php artisan queue:restart`, and rebuild route and config caches if you use them.
+
+Within one process, module commands still find a module created after the application booted (for example `module:make` then `module:make:model` through `Artisan::call()`), but its classes, provider, routes and config load only on the next boot.
 
 ### Octane
 
