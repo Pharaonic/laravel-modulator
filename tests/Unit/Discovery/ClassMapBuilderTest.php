@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit\Discovery;
 
 use Pharaonic\Laravel\Modulator\Discovery\ClassMapBuilder;
@@ -41,7 +43,7 @@ class ClassMapBuilderTest extends FilesystemTestCase
         $result = (new ClassMapBuilder)->build(new Source('Shop', 'local', 100, $this->base.'/Shop', 'Modules\\Shop'));
 
         $this->assertSame([], $result['classes']);
-        $this->assertStringContainsString('declares [Modules\\Other\\Models\\Product]', $result['diagnostics'][0]->message);
+        $this->assertStringContainsString('declares [Modules\\Other\\Models\\Product]', $result['diagnostics'][0]->message());
     }
 
     public function test_excluded_directories_are_skipped(): void

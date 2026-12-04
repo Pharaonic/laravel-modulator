@@ -7,13 +7,16 @@ namespace Pharaonic\Laravel\Modulator\Console\Management;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use Pharaonic\Laravel\Modulator\Actions\DeleteModule;
-use Pharaonic\Laravel\Modulator\Concerns\AdvisesRestart;
+use Pharaonic\Laravel\Modulator\Concerns\CanAdviseRestart;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 final class DeleteCommand extends Command
 {
-    use AdvisesRestart;
+    use CanTranslateHelp;
+    use CanAdviseRestart;
 
     /**
      * @var string
@@ -41,19 +44,19 @@ final class DeleteCommand extends Command
             return 1;
         }
 
-        $this->line(sprintf('Module:   %s', $plan['id']));
-        $this->line(sprintf('Path:     %s', $plan['path']));
+        $this->line(Message::format('Module:   %s', $plan['id']));
+        $this->line(Message::format('Path:     %s', $plan['path']));
 
         if ($plan['children'] !== []) {
-            $this->line(sprintf('Children: %s', implode(', ', $plan['children'])));
+            $this->line(Message::format('Children: %s', implode(', ', $plan['children'])));
         }
 
         if ($plan['replaced']) {
-            $this->line('Another source provides this module; it becomes active after the deletion.');
+            $this->line(Message::format('Another source provides this module; it becomes active after the deletion.'));
         }
 
         if ($this->option('dry-run')) {
-            $this->info('Dry run: nothing was deleted.');
+            $this->info(Message::format('Dry run: nothing was deleted.'));
 
             return 0;
         }
@@ -70,11 +73,11 @@ final class DeleteCommand extends Command
             return 1;
         }
 
-        $this->info(sprintf('Module [%s] deleted.', $plan['id']));
+        $this->info(Message::format('Module [%s] deleted.', $plan['id']));
         $this->adviseRestart();
 
         if ($plan['disabled']) {
-            $this->line(sprintf('[%s] is still listed in pharaonic.modulator.disabled; remove it from config/pharaonic/modulator.php.', $plan['id']));
+            $this->line(Message::format('[%s] is still listed in pharaonic.modulator.disabled; remove it from config/pharaonic/modulator.php.', $plan['id']));
         }
 
         return 0;
@@ -87,16 +90,16 @@ final class DeleteCommand extends Command
         }
 
         if (! $this->input->isInteractive()) {
-            $this->error('Nothing was deleted. Confirm interactively, or add --force.');
+            $this->error(Message::format('Nothing was deleted. Confirm interactively, or add --force.'));
 
             return false;
         }
 
-        if ($this->confirm(sprintf('Delete [%s] and everything in it?', $path))) {
+        if ($this->confirm(Message::format('Delete [%s] and everything in it?', $path))) {
             return true;
         }
 
-        $this->line('Nothing was deleted.');
+        $this->line(Message::format('Nothing was deleted.'));
 
         return false;
     }

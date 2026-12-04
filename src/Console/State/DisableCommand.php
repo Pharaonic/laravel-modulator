@@ -7,15 +7,18 @@ namespace Pharaonic\Laravel\Modulator\Console\State;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Pharaonic\Laravel\Modulator\Actions\DisableModule;
-use Pharaonic\Laravel\Modulator\Concerns\ReportsStateChanges;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanReportStateChanges;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 final class DisableCommand extends Command
 {
+    use CanTranslateHelp;
     use ConfirmableTrait;
-    use ReportsStateChanges;
-    use ResolvesModules;
+    use CanReportStateChanges;
+    use CanResolveModules;
 
     /**
      * @var string
@@ -44,7 +47,7 @@ final class DisableCommand extends Command
             $plan = $disable->plan($id);
 
             if ($plan['disabled']) {
-                $this->info(sprintf('Module [%s] is already disabled.', $id));
+                $this->info(Message::format('Module [%s] is already disabled.', $id));
 
                 return 0;
             }
@@ -60,10 +63,10 @@ final class DisableCommand extends Command
             return 1;
         }
 
-        $this->info(sprintf('Disabled [%s].', $id));
+        $this->info(Message::format('Disabled [%s].', $id));
 
         if ($plan['children'] !== []) {
-            $this->line(sprintf('Its child modules follow it and are disabled too (their own state is kept): [%s].', implode('], [', $plan['children'])));
+            $this->line(Message::format('Its child modules follow it and are disabled too (their own state is kept): [%s].', implode('], [', $plan['children'])));
         }
 
         $this->reportStateChange($published);
@@ -76,23 +79,23 @@ final class DisableCommand extends Command
      */
     private function confirmCascade(string $id, array $dependents): bool
     {
-        $this->warn(sprintf('Disabling [%s] also disables the modules that depend on it:', $id));
+        $this->warn(Message::format('Disabling [%s] also disables the modules that depend on it:', $id));
 
         foreach ($dependents as $dependent => $reason) {
             $this->line(sprintf('  %s (%s)', $dependent, $reason));
         }
 
         if (! $this->option('cascade')) {
-            $this->error('Nothing was changed. Disable those modules first, or run again with --cascade.');
+            $this->error(Message::format('Nothing was changed. Disable those modules first, or run again with --cascade.'));
 
             return false;
         }
 
-        if ($this->option('force') || ($this->input->isInteractive() && $this->confirm('Disable them all?'))) {
+        if ($this->option('force') || ($this->input->isInteractive() && $this->confirm(Message::format('Disable them all?')))) {
             return true;
         }
 
-        $this->error('Nothing was changed. Confirm interactively, or add --force.');
+        $this->error(Message::format('Nothing was changed. Confirm interactively, or add --force.'));
 
         return false;
     }

@@ -7,15 +7,18 @@ namespace Pharaonic\Laravel\Modulator\Console\State;
 use Illuminate\Console\Command;
 use Illuminate\Console\ConfirmableTrait;
 use Pharaonic\Laravel\Modulator\Actions\EnableModule;
-use Pharaonic\Laravel\Modulator\Concerns\ReportsStateChanges;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanReportStateChanges;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 final class EnableCommand extends Command
 {
+    use CanTranslateHelp;
     use ConfirmableTrait;
-    use ReportsStateChanges;
-    use ResolvesModules;
+    use CanReportStateChanges;
+    use CanResolveModules;
 
     /**
      * @var string
@@ -48,15 +51,15 @@ final class EnableCommand extends Command
         }
 
         if ($result['removed'] === []) {
-            $this->info(sprintf('Module [%s] is already enabled.', $module->id()));
+            $this->info(Message::format('Module [%s] is already enabled.', $module->id()));
 
             return 0;
         }
 
-        $this->info(sprintf('Enabled [%s].', implode('], [', $result['removed'])));
+        $this->info(Message::format('Enabled [%s].', implode('], [', $result['removed'])));
 
         if ($result['also'] !== []) {
-            $this->line(sprintf('Also enabled through it: [%s].', implode('], [', $result['also'])));
+            $this->line(Message::format('Also enabled through it: [%s].', implode('], [', $result['also'])));
         }
 
         $this->reportStateChange($result['published']);
