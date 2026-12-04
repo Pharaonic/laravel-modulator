@@ -2,6 +2,12 @@
 
 All notable changes to this project are documented here.
 
+## 11.3.1 - Unreleased
+
+### Compatibility
+
+- The package's own tests run on Pest (`pestphp/pest` ^3.8, development only) with the same coverage; `composer test` runs `vendor/bin/pest`. Nothing changes for applications.
+
 ## 11.3.0 - 2026-12-04
 
 ### Added
