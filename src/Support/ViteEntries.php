@@ -99,7 +99,7 @@ final class ViteEntries
         $vite = $app->make(Vite::class);
 
         if (! $vite instanceof Vite) {
-            throw new LogicException('Laravel\'s Vite is not available.');
+            throw new LogicException(Message::format('Laravel\'s Vite is not available.'));
         }
 
         return $vite($paths);
@@ -111,7 +111,7 @@ final class ViteEntries
         $module = $registry instanceof ModuleRegistry ? $registry->find($id) : null;
 
         if ($module === null) {
-            throw new InvalidArgumentException(sprintf('Module [%s] does not exist.', $id));
+            throw new InvalidArgumentException(Message::format('Module [%s] does not exist.', $id));
         }
 
         return $module;
@@ -120,7 +120,7 @@ final class ViteEntries
     private static function basePath(Container $app): string
     {
         if (! method_exists($app, 'basePath')) {
-            throw new LogicException('The application base path is not available.');
+            throw new LogicException(Message::format('The application base path is not available.'));
         }
 
         $path = $app->basePath();
