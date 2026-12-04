@@ -8,9 +8,10 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\Filesystem;
 use Pharaonic\Laravel\Modulator\Discovery\Source;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Files;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\ModuleLock;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use RuntimeException;
 use Throwable;
 
@@ -63,15 +64,15 @@ final class PublishModule
         }
 
         if ($source === null) {
-            throw new RuntimeException(sprintf('Module [%s] is not provided by a package, so there is nothing to publish.', $id));
+            throw new RuntimeException(Message::format('Module [%s] is not provided by a package, so there is nothing to publish.', $id));
         }
 
         if ($target['package'] !== null || $target['legacy']) {
-            throw new RuntimeException(sprintf('Pool [%s] cannot receive published modules: it must be an application pool with the app/ layout.', $target['name']));
+            throw new RuntimeException(Message::format('Pool [%s] cannot receive published modules: it must be an application pool with the app/ layout.', $target['name']));
         }
 
         if ($source->namespace !== trim($target['namespace'], '\\').'\\'.Identity::namespace($id)) {
-            throw new RuntimeException(sprintf(
+            throw new RuntimeException(Message::format(
                 'Module [%s] has the namespace [%s] in its package but would get [%s] in pool [%s]. Publishing would change its classes; use a local pool with the namespace root of the package pool.',
                 $id,
                 $source->namespace,
@@ -88,16 +89,16 @@ final class PublishModule
             }
         }
 
-        if ($poolRoot === null || ! Files::within($source->path, $poolRoot) || Files::within($poolRoot, $source->path)) {
-            throw new RuntimeException(sprintf('Cannot locate module [%s] inside its pool [%s].', $id, $source->pool));
+        if ($poolRoot === null || ! SafeFilesystem::within($source->path, $poolRoot) || SafeFilesystem::within($poolRoot, $source->path)) {
+            throw new RuntimeException(Message::format('Cannot locate module [%s] inside its pool [%s].', $id, $source->pool));
         }
 
-        $relative = substr(Files::normalize($source->path), strlen(Files::normalize($poolRoot)) + 1);
+        $relative = substr(SafeFilesystem::normalize($source->path), strlen(SafeFilesystem::normalize($poolRoot)) + 1);
         $destination = rtrim($target['path'], '/\\').DIRECTORY_SEPARATOR.$relative;
 
         foreach (explode(DIRECTORY_SEPARATOR, $relative) as $segment) {
             if ($segment === '' || $segment === '.' || $segment === '..') {
-                throw new RuntimeException(sprintf('Refusing to publish module [%s] to an unsafe path [%s].', $id, $destination));
+                throw new RuntimeException(Message::format('Refusing to publish module [%s] to an unsafe path [%s].', $id, $destination));
             }
         }
 
@@ -134,7 +135,7 @@ final class PublishModule
      */
     public function publish(array $plan, bool $withChildren): ?string
     {
-        return Files::locked($this->storage, 'publish', function () use ($plan, $withChildren): ?string {
+        return SafeFilesystem::locked($this->storage, 'publish', function () use ($plan, $withChildren): ?string {
             return $this->copy($plan, $withChildren);
         });
     }
@@ -144,8 +145,8 @@ final class PublishModule
      */
     private function copy(array $plan, bool $withChildren): ?string
     {
-        $workspace = Files::workspace($this->storage);
-        $temporary = Files::workspace($this->storage, 'tmp').DIRECTORY_SEPARATOR.bin2hex(random_bytes(8));
+        $workspace = SafeFilesystem::workspace($this->storage);
+        $temporary = SafeFilesystem::workspace($this->storage, 'tmp').DIRECTORY_SEPARATOR.bin2hex(random_bytes(8));
         $backup = null;
         $target = $plan['target'];
 
@@ -155,17 +156,17 @@ final class PublishModule
                 $this->files->ensureDirectoryExists(dirname($to), 0755, true);
 
                 if (! copy($plan['source']->path.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $file), $to)) {
-                    throw new RuntimeException(sprintf('Cannot copy [%s].', $file));
+                    throw new RuntimeException(Message::format('Cannot copy [%s].', $file));
                 }
             }
 
             if (! is_dir($temporary.DIRECTORY_SEPARATOR.'app')) {
-                throw new RuntimeException('The published copy has no app/ directory.');
+                throw new RuntimeException(Message::format('The published copy has no app/ directory.'));
             }
 
             $source = $plan['source'];
             $installed = ModuleLock::installed($this->vendor, (string) $source->package);
-            Files::put($temporary.DIRECTORY_SEPARATOR.ModuleLock::FILE, ModuleLock::encode(
+            SafeFilesystem::put($temporary.DIRECTORY_SEPARATOR.ModuleLock::FILE, ModuleLock::encode(
                 $source->id,
                 (string) $source->package,
                 $installed['version'],
@@ -177,7 +178,7 @@ final class PublishModule
             if (is_dir($target)) {
                 $backup = $workspace.DIRECTORY_SEPARATOR.'backups'.DIRECTORY_SEPARATOR.Identity::slug($plan['source']->id).'-'.date('Ymd-His').'-'.bin2hex(random_bytes(3));
                 $this->files->ensureDirectoryExists(dirname($backup), 0755, true);
-                Files::move($target, $backup);
+                SafeFilesystem::move($target, $backup);
 
                 // Child modules stay local unless they are published too.
                 if (! $withChildren && is_dir($backup.DIRECTORY_SEPARATOR.'Modules')) {
@@ -186,21 +187,21 @@ final class PublishModule
             }
 
             $this->files->ensureDirectoryExists(dirname($target), 0755, true);
-            Files::move($temporary, $target);
+            SafeFilesystem::move($temporary, $target);
         } catch (Throwable $e) {
             if ($backup !== null && is_dir($backup)) {
                 if (is_dir($target)) {
-                    Files::deleteDirectory($target);
+                    SafeFilesystem::deleteDirectory($target);
                 }
 
-                Files::move($backup, $target);
+                SafeFilesystem::move($backup, $target);
                 $backup = null;
             }
 
-            throw new RuntimeException('Publishing failed and nothing was changed: '.$e->getMessage(), 0, $e);
+            throw new RuntimeException(Message::format('Publishing failed and nothing was changed: %s', $e->getMessage()), 0, $e);
         } finally {
             if (is_dir($temporary)) {
-                Files::deleteDirectory($temporary);
+                SafeFilesystem::deleteDirectory($temporary);
             }
         }
 

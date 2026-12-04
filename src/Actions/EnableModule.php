@@ -9,6 +9,7 @@ use Pharaonic\Laravel\Modulator\ModuleRegistry;
 use Pharaonic\Laravel\Modulator\Support\ConfigEditor;
 use Pharaonic\Laravel\Modulator\Support\DisabledList;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 /**
@@ -38,7 +39,7 @@ final class EnableModule
         $module = $after->find($id);
 
         if ($module === null || ! $module->isEnabled()) {
-            $lines = [sprintf('Module [%s] cannot be enabled; nothing was changed.', $id)];
+            $lines = [Message::format('Module [%s] cannot be enabled; nothing was changed.', $id)];
 
             foreach ($after->explain($id) as $step) {
                 $lines[] = sprintf('  %s: %s', $step['module'], $step['reason']);

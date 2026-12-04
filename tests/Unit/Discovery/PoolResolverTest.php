@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit\Discovery;
 
 use Illuminate\Container\Container;
@@ -107,7 +109,7 @@ class PoolResolverTest extends FilesystemTestCase
 
         $this->assertSame([], $result['pools']);
         $this->assertCount(3, $result['diagnostics']);
-        $this->assertStringContainsString('does not exist inside the package', $result['diagnostics'][0]->message);
+        $this->assertStringContainsString('does not exist inside the package', $result['diagnostics'][0]->message());
     }
 
     public function test_composer_1_installed_json_is_supported(): void

@@ -6,11 +6,14 @@ namespace Pharaonic\Laravel\Modulator\Console\Architecture;
 
 use Illuminate\Console\Command;
 use Pharaonic\Laravel\Modulator\Actions\DiagnoseModules;
-use Pharaonic\Laravel\Modulator\Concerns\ReportsDiagnostics;
+use Pharaonic\Laravel\Modulator\Concerns\CanReportDiagnostics;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 final class DoctorCommand extends Command
 {
-    use ReportsDiagnostics;
+    use CanTranslateHelp;
+    use CanReportDiagnostics;
 
     /**
      * @var string
@@ -26,7 +29,7 @@ final class DoctorCommand extends Command
     {
         ['registry' => $registry, 'diagnostics' => $diagnostics] = $diagnose->handle();
 
-        $this->line(sprintf('%d module(s), %d enabled.', count($registry->all()), count($registry->enabled())));
+        $this->line(Message::format('%d module(s), %d enabled.', count($registry->all()), count($registry->enabled())));
 
         foreach ($registry->all() as $module) {
             if (! $module->isEnabled()) {
@@ -35,13 +38,13 @@ final class DoctorCommand extends Command
         }
 
         if ($diagnostics === []) {
-            $this->info('No problems found.');
+            $this->info(Message::format('No problems found.'));
 
             return 0;
         }
 
         $errors = $this->reportDiagnostics($diagnostics);
-        $this->line(sprintf('%d error(s), %d warning(s).', $errors, count($diagnostics) - $errors));
+        $this->line(Message::format('%d error(s), %d warning(s).', $errors, count($diagnostics) - $errors));
 
         return $errors > 0 ? 1 : 0;
     }

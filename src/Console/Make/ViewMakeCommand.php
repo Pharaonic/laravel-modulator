@@ -7,6 +7,7 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use Pharaonic\Laravel\Modulator\Module;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\Stubs;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputOption;
@@ -54,7 +55,7 @@ final class ViewMakeCommand extends GeneratorCommand
         $extension = ltrim($this->stringOption('extension', 'blade.php'), '.');
 
         if (preg_match('/^[a-z0-9]+(\.[a-z0-9]+)*$/', $extension) !== 1) {
-            throw new RuntimeException('The view extension must be letters and digits, e.g. blade.php.');
+            throw new RuntimeException(Message::format('The view extension must be letters and digits, e.g. blade.php.'));
         }
 
         $replace = ['view' => $module->slug().'::'.implode('.', $segments), 'module' => $module->id(), 'class' => '', 'namespace' => ''];
