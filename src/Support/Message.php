@@ -24,7 +24,7 @@ use ValueError;
  */
 final class Message
 {
-    public const NAMESPACE = 'modulator';
+    public const TRANSLATION_NAMESPACE = 'modulator';
 
     public const GROUP = 'messages';
 
@@ -124,7 +124,7 @@ final class Message
             return $pattern;
         }
 
-        $lines = $translator->get(self::NAMESPACE.'::'.self::GROUP);
+        $lines = $translator->get(self::TRANSLATION_NAMESPACE.'::'.self::GROUP);
 
         if (is_array($lines) && isset($lines[$pattern]) && is_string($lines[$pattern]) && $lines[$pattern] !== '') {
             return $lines[$pattern];
