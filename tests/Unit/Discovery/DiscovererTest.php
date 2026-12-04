@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit\Discovery;
 
 use Pharaonic\Laravel\Modulator\DirectoryPool;
@@ -72,7 +74,7 @@ class DiscovererTest extends FilesystemTestCase
         $result = (new Discoverer)->discover([$this->pool()]);
 
         $this->assertCount(1, $result['sources']);
-        $this->assertStringContainsString('exists twice in pool [local]', $result['diagnostics'][0]->message);
+        $this->assertStringContainsString('exists twice in pool [local]', $result['diagnostics'][0]->message());
     }
 
     public function test_invalid_directory_names_are_reported_only_when_they_look_like_modules(): void
@@ -85,7 +87,7 @@ class DiscovererTest extends FilesystemTestCase
 
         $this->assertSame([], $result['sources']);
         $this->assertCount(1, $result['diagnostics']);
-        $this->assertStringContainsString('[shop] is not a valid identity segment', $result['diagnostics'][0]->message);
+        $this->assertStringContainsString('[shop] is not a valid identity segment', $result['diagnostics'][0]->message());
     }
 
     public function test_module_definitions_declare_dependencies_and_exposed_namespaces(): void
@@ -107,7 +109,7 @@ class DiscovererTest extends FilesystemTestCase
         $this->assertSame([], $sources['Broken']->dependencies);
 
         $messages = array_map(static function ($diagnostic): string {
-            return $diagnostic->message;
+            return $diagnostic->message();
         }, $result['diagnostics']);
 
         $this->assertCount(3, $messages);

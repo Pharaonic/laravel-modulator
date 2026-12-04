@@ -5,10 +5,11 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Autoload;
 
 use Composer\Autoload\ClassLoader;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\Discovery\Source;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 
 /**
  * Registers module classes with the application's Composer class loader.
@@ -104,7 +105,7 @@ final class Autoloader
         $diagnostics = [];
         $composer = $this->vendorPath.DIRECTORY_SEPARATOR.'composer'.DIRECTORY_SEPARATOR;
         $shadowedRoots = array_map(static function (Source $source): string {
-            return Files::normalize($source->path);
+            return SafeFilesystem::normalize($source->path);
         }, $shadowed);
 
         foreach ($this->readMap($composer.'autoload_classmap.php') as $class => $file) {
@@ -114,7 +115,7 @@ final class Autoloader
                 continue;
             }
 
-            $diagnostics[] = Diagnostic::error(sprintf(
+            $diagnostics[] = Diagnostic::error(Message::of(
                 'Composer maps [%s] to [%s], outside the selected source of module [%s] (%s). Remove that mapping from the composer.json that declares it (a package must not autoload its modules itself), then run "composer dump-autoload" and "php artisan module:cache".',
                 $class,
                 $file,
@@ -138,7 +139,7 @@ final class Autoloader
 
                     if (str_starts_with($prefix, $root)) {
                         if (! $this->isInside($directory, $source->path)) {
-                            $diagnostics[] = Diagnostic::error(sprintf(
+                            $diagnostics[] = Diagnostic::error(Message::of(
                                 'Composer maps the namespace [%s] to [%s], outside the selected source of module [%s] (%s). Remove that PSR-4 entry, then run "composer dump-autoload" and "php artisan module:cache".',
                                 $prefix,
                                 $directory,
@@ -156,11 +157,11 @@ final class Autoloader
 
                     $candidate = realpath($directory.DIRECTORY_SEPARATOR.str_replace('\\', DIRECTORY_SEPARATOR, substr($namespace, strlen($prefix))));
 
-                    if ($candidate === false || $this->isInside($candidate, $source->path) || in_array(Files::normalize($candidate), $shadowedRoots, true)) {
+                    if ($candidate === false || $this->isInside($candidate, $source->path) || in_array(SafeFilesystem::normalize($candidate), $shadowedRoots, true)) {
                         continue;
                     }
 
-                    $diagnostics[] = Diagnostic::warning(sprintf(
+                    $diagnostics[] = Diagnostic::warning(Message::of(
                         'Composer maps [%s] to [%s], so classes of module [%s] could also load from [%s]. Keep module classes out of that directory.',
                         $prefix,
                         $directory,
@@ -197,7 +198,7 @@ final class Autoloader
         $real = realpath($path);
         $path = $real === false ? $path : $real;
 
-        return Files::within($path, $directory);
+        return SafeFilesystem::within($path, $directory);
     }
 
     /**

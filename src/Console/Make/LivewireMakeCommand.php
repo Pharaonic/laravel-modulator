@@ -8,6 +8,7 @@ use Illuminate\Contracts\Config\Repository;
 use Illuminate\Support\Str;
 use Pharaonic\Laravel\Modulator\Module;
 use Pharaonic\Laravel\Modulator\Support\LivewireComponents;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Symfony\Component\Console\Input\InputOption;
 
 final class LivewireMakeCommand extends GeneratorCommand
@@ -39,7 +40,7 @@ final class LivewireMakeCommand extends GeneratorCommand
     {
         return class_exists(LivewireComponents::COMPONENT)
             ? null
-            : 'Livewire components need livewire/livewire. Install it with "composer require livewire/livewire".';
+            : Message::format('Livewire components need livewire/livewire. Install it with "composer require livewire/livewire".');
     }
 
     protected function build(Module $module, string $class, array $segments, array $replace, Repository $config): array

@@ -16,7 +16,7 @@ use RuntimeException;
  *
  * @internal
  */
-final class Context
+final class ModuleSelection
 {
     public function __construct(private string $storage)
     {
@@ -42,7 +42,7 @@ final class Context
     public function set(string $id): void
     {
         $file = $this->file(true);
-        Files::put($file, (string) json_encode(['module' => $id], JSON_UNESCAPED_SLASHES).PHP_EOL);
+        SafeFilesystem::put($file, (string) json_encode(['module' => $id], JSON_UNESCAPED_SLASHES).PHP_EOL);
         @chmod($file, 0600);
     }
 
@@ -67,7 +67,7 @@ final class Context
     private function file(bool $create = false): string
     {
         $directory = $create
-            ? Files::workspace($this->storage, 'context')
+            ? SafeFilesystem::workspace($this->storage, 'context')
             : $this->storage.DIRECTORY_SEPARATOR.'framework'.DIRECTORY_SEPARATOR.'modulator'.DIRECTORY_SEPARATOR.'context';
 
         return $directory.DIRECTORY_SEPARATOR.$this->user().'.json';

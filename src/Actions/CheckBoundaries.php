@@ -7,6 +7,7 @@ namespace Pharaonic\Laravel\Modulator\Actions;
 use FilesystemIterator;
 use Pharaonic\Laravel\Modulator\Module;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -69,13 +70,13 @@ final class CheckBoundaries
         $otherId = $other->id();
 
         if (str_starts_with($otherId, $id.'/')) {
-            return sprintf('[%s] uses [%s] of its child module [%s]. A parent must not depend on its children: they can be disabled on their own.', $id, $class, $otherId);
+            return Message::format('[%s] uses [%s] of its child module [%s]. A parent must not depend on its children: they can be disabled on their own.', $id, $class, $otherId);
         }
 
         $ancestor = str_starts_with($id, $otherId.'/');
 
         if (! $ancestor && ! in_array($otherId, $module->dependencies(), true)) {
-            return sprintf('[%s] uses [%s] of module [%s] without declaring it. Add "%s" to "dependencies" in its module.php.', $id, $class, $otherId, $otherId);
+            return Message::format('[%s] uses [%s] of module [%s] without declaring it. Add "%s" to "dependencies" in its module.php.', $id, $class, $otherId, $otherId);
         }
 
         $exposes = $other->source()->exposes;
@@ -90,7 +91,7 @@ final class CheckBoundaries
             }
         }
 
-        return sprintf('[%s] uses [%s], which is internal to [%s]. It exposes only [%s].', $id, $class, $otherId, implode('], [', array_map(static function (string $namespace) use ($other): string {
+        return Message::format('[%s] uses [%s], which is internal to [%s]. It exposes only [%s].', $id, $class, $otherId, implode('], [', array_map(static function (string $namespace) use ($other): string {
             return $other->namespace().'\\'.$namespace;
         }, $exposes)));
     }
