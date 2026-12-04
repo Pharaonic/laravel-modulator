@@ -26,7 +26,8 @@ Configuration keys (`pharaonic.modulator.*`), publish tags, and registered Blade
 - Commands and their signatures: `module:make`, `module:delete`, `module:list`, `module:enable`, `module:disable`, `module:status`, `module:use`, `module:current`, `module:pools`, `module:source`, `module:publish`, `module:discover`, `module:cache`, `module:clear`, `module:doctor`, `module:graph`, `module:check`, `module:migrate`, `module:migrate:rollback`, `module:migrate:status`, `module:migrate:reset`, `module:migrate:refresh`, `module:migrate:fresh` (refuses), `module:seed`, `module:test`, `module:routes`, and one `module:make:<type>` per `make:*` command of the newest Laravel (`src/Console/Make`), with its options. A new Laravel `make:*` command or option gets its module counterpart on every line. Generators take `{module} {name}`, or `{name}` with the module from `module:use`. Exit codes are 0 on success and 1 on refusal; `module:test` returns the test runner's code.
 - Stub names (`stubs/*.stub`, `stubs/module/*.stub`) and their `{{ token }}` placeholders: an application's `generation.stubs` directory overrides them by name.
 - The CLI context lives in `storage/framework/modulator/context/<user>.json` and is read only on interactive consoles outside CI (`CI` set) and production.
-- Publish tags: `pharaonic`, `laravel-modulator`, `pharaonic-config`, and `modulator-config`. The 1.x tags `config` and `modulator` stay as deprecated aliases.
+- Publish tags: `pharaonic`, `laravel-modulator`, `pharaonic-config`, and `modulator-config`. The 1.x tags `config` and `modulator` stay as deprecated aliases. Translations: `pharaonic`, `laravel-modulator`, `pharaonic-translations`, and `modulator-translations`. Stubs: `modulator-stubs` and `pharaonic-stubs` only.
+- Translations: namespace `modulator`, group `messages` (`resources/lang/{en,ar}/messages.php`). Keys are the English messages with sprintf placeholders, so a changed English message is a changed key: change both files, and say so in the changelog, because applications may override it.
 - Deprecated and kept until the first line that supports PHP 8.6: `module_path()` without a module. Removed in 6.0.0: `Core\ServiceProvider` and the camelCase 1.x helpers `modules()`, `getFiles()`, `getModuleDirectories()`, `studlyToSlug()`.
 
 ## Code layout
@@ -35,7 +36,9 @@ Configuration keys (`pharaonic.modulator.*`), publish tags, and registered Blade
 - `src/Discovery`: pools, discovery, class maps and the manifest. `src/Autoload`: the class loader and the factory resolver.
 - `src/Actions`: what a command changes or checks (`EnableModule`, `DisableModule`, `MakeModule`, `DeleteModule`, `PublishModule`, `DiagnoseModules`, `CheckBoundaries`), one public `handle()` (and `plan()` when the command previews), refusing with a `RuntimeException` whose message is shown as is. Commands only read input, call the action and print.
 - `src/Console/<Area>`: one class per command, grouped as in the command reference (Architecture, Database, Development, Discovery, Make, Management, Sources, State). `Make\GeneratorCommand`, `Make\TableMigrationCommand` and `Database\MigrationCommand` are the shared bases.
-- `src/Support`: small internal helpers. Everything outside the root and `Contracts`/`Facades` is `@internal`.
+- `src/Data`: `Diagnostic`, one discovery or doctor finding. `src/Concerns`: the command traits (`CanResolveModules`, `CanReportDiagnostics`, `CanReportStateChanges`, `CanAdviseRestart`, `CanTranslateHelp`).
+- `src/Support`: focused internal classes (`ConfigEditor`, `DisabledList`, `Identity`, `Message`, `ModuleLock`, `ModuleResources`, `ModuleSelection`, `SafeFilesystem`, `Stubs`). Everything outside the root and `Contracts`/`Facades` is `@internal`.
+- Every package-owned message goes through `Support\Message`: `Message::format()` renders now, `Message::of()` keeps the pattern for later (diagnostics in the manifest, the reason a module is disabled), so a worker renders it in the locale of the moment. Command help is translated by `CanTranslateHelp` when the command is built.
 - `tests/` mirrors `src/`.
 
 ## Package-specific constraints

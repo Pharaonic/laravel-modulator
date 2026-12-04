@@ -13,6 +13,8 @@ Use this skill when you add or change code in a module (`Modules/<Name>`), creat
 
 The package needs no setup: `Modules/` is the default pool. The configuration is `pharaonic.modulator`; publish it with `php artisan vendor:publish --tag=modulator-config` (written to `config/pharaonic/modulator.php`) only to change pools, disabled modules or Vite entries.
 
+Messages, command help and `module:doctor` findings follow the application locale (English and Arabic are included). Publish the translations with `php artisan vendor:publish --tag=modulator-translations` (written to `lang/vendor/modulator`) only to change a message or add a language.
+
 ## Module layout
 
 | Path in `Modules/Shop` | Loaded as |
