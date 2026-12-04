@@ -7,7 +7,8 @@ namespace Pharaonic\Laravel\Modulator\Actions;
 use Illuminate\Contracts\Foundation\Application;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use RuntimeException;
 
 /**
@@ -36,30 +37,30 @@ final class DeleteModule
         $module = $this->registry->find($id);
 
         if ($module === null) {
-            throw new RuntimeException(sprintf('Module [%s] does not exist. Run module:list to see the modules.', $id));
+            throw new RuntimeException(Message::format('Module [%s] does not exist. Run module:list to see the modules.', $id));
         }
 
         if ($module->package() !== null) {
-            throw new RuntimeException(sprintf('Module [%s] belongs to the package [%s]. Remove the package with Composer instead; vendor code is never deleted.', $id, $module->package()));
+            throw new RuntimeException(Message::format('Module [%s] belongs to the package [%s]. Remove the package with Composer instead; vendor code is never deleted.', $id, $module->package()));
         }
 
         $pool = $this->manifest->pool($module->pool());
         $path = $module->path();
 
-        if ($pool === null || $pool['package'] !== null || is_link($path) || ! Files::isInside($path, $pool['path']) || realpath($path) === realpath($pool['path'])) {
-            throw new RuntimeException(sprintf('[%s] is not a directory inside the pool [%s]; it is not deleted.', $path, $module->pool()));
+        if ($pool === null || $pool['package'] !== null || is_link($path) || ! SafeFilesystem::isInside($path, $pool['path']) || realpath($path) === realpath($pool['path'])) {
+            throw new RuntimeException(Message::format('[%s] is not a directory inside the pool [%s]; it is not deleted.', $path, $module->pool()));
         }
 
         $vendor = $this->app->basePath('vendor');
 
-        if (is_dir($vendor) && Files::isInside($path, $vendor)) {
-            throw new RuntimeException(sprintf('[%s] is inside vendor/; it is not deleted.', $path));
+        if (is_dir($vendor) && SafeFilesystem::isInside($path, $vendor)) {
+            throw new RuntimeException(Message::format('[%s] is inside vendor/; it is not deleted.', $path));
         }
 
         $children = [];
 
         foreach ($this->registry->all() as $candidate) {
-            if (str_starts_with($candidate->id(), $id.'/') && $candidate->pool() === $module->pool() && Files::isInside($candidate->path(), $path)) {
+            if (str_starts_with($candidate->id(), $id.'/') && $candidate->pool() === $module->pool() && SafeFilesystem::isInside($candidate->path(), $path)) {
                 $children[] = $candidate->id();
             }
         }
@@ -76,11 +77,11 @@ final class DeleteModule
         }
 
         if ($dependents !== []) {
-            throw new RuntimeException(sprintf('Nothing was deleted: [%s] depend on it. Remove those dependencies first.', implode('], [', array_keys($dependents))));
+            throw new RuntimeException(Message::format('Nothing was deleted: [%s] depend on it. Remove those dependencies first.', implode('], [', array_keys($dependents))));
         }
 
         if ($children !== [] && ! $withChildren) {
-            throw new RuntimeException(sprintf('Nothing was deleted: the module holds the child modules [%s]. Move them out, or run again with --with-children.', implode('], [', $children)));
+            throw new RuntimeException(Message::format('Nothing was deleted: the module holds the child modules [%s]. Move them out, or run again with --with-children.', implode('], [', $children)));
         }
 
         return [
@@ -101,9 +102,9 @@ final class DeleteModule
      */
     public function handle(array $plan): void
     {
-        $trash = Files::workspace($this->app->storagePath(), 'tmp').DIRECTORY_SEPARATOR.'deleted-'.bin2hex(random_bytes(8));
-        Files::move($plan['path'], $trash);
-        Files::deleteDirectory($trash);
+        $trash = SafeFilesystem::workspace($this->app->storagePath(), 'tmp').DIRECTORY_SEPARATOR.'deleted-'.bin2hex(random_bytes(8));
+        SafeFilesystem::move($plan['path'], $trash);
+        SafeFilesystem::deleteDirectory($trash);
 
         try {
             $this->manifest->rebuild();

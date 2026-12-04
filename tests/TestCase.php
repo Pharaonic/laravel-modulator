@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests;
 
 use Composer\Autoload\ClassLoader;
@@ -8,7 +10,7 @@ use Orchestra\Testbench\TestCase as Orchestra;
 use Pharaonic\Laravel\Modulator\ModulatorServiceProvider;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
 use Pharaonic\Laravel\Modulator\Support\ConfigEditor;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 
 /**
  * Every test runs against its own copy of the Testbench skeleton, so modules,
@@ -42,7 +44,7 @@ abstract class TestCase extends Orchestra
 
         putenv('SHELL_INTERACTIVE');
 
-        Files::deleteDirectory($this->base);
+        SafeFilesystem::deleteDirectory($this->base);
     }
 
     protected function getBasePath()

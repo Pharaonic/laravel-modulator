@@ -128,7 +128,7 @@ final class ModuleLock
         $files = is_array($data) ? ($data['files'] ?? null) : null;
 
         if (! is_array($data) || ! is_string($data['module'] ?? null) || ! is_string($data['package'] ?? null) || ! is_array($files)) {
-            throw new RuntimeException(sprintf('[%s] is not a valid module lock. Publish the module again to rewrite it.', $file));
+            throw new RuntimeException(Message::format('[%s] is not a valid module lock. Publish the module again to rewrite it.', $file));
         }
 
         $hashes = [];

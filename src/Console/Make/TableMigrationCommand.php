@@ -6,8 +6,10 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use Pharaonic\Laravel\Modulator\Support\Stubs;
 use RuntimeException;
 use Symfony\Component\Console\Input\InputArgument;
@@ -25,7 +27,8 @@ use Symfony\Component\Console\Input\InputArgument;
  */
 abstract class TableMigrationCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * The stub, e.g. "migration.jobs.stub".
@@ -69,7 +72,7 @@ abstract class TableMigrationCommand extends Command
         }
 
         if ($module->package() !== null) {
-            $this->error(sprintf('Module [%s] comes from the package [%s], which must not be changed. Run "php artisan module:publish %s" first.', $module->id(), $module->package(), $module->id()));
+            $this->error(Message::format('Module [%s] comes from the package [%s], which must not be changed. Run "php artisan module:publish %s" first.', $module->id(), $module->package(), $module->id()));
 
             return 1;
         }
@@ -88,7 +91,7 @@ abstract class TableMigrationCommand extends Command
         $name = 'create_'.$table.'_table';
 
         if ((glob($directory.DIRECTORY_SEPARATOR.'*_'.$name.'.php') ?: []) !== []) {
-            $this->error(sprintf('A migration creating the [%s] table already exists in module [%s].', $table, $module->id()));
+            $this->error(Message::format('A migration creating the [%s] table already exists in module [%s].', $table, $module->id()));
 
             return 1;
         }
@@ -104,14 +107,14 @@ abstract class TableMigrationCommand extends Command
         $stubs = Stubs::fromConfig($config->get('pharaonic.modulator.generation.stubs'), $this->laravel->basePath('stubs'.DIRECTORY_SEPARATOR.'modulator'));
 
         try {
-            Files::put($file, $stubs->render($this->stub, $replace), false);
+            SafeFilesystem::put($file, $stubs->render($this->stub, $replace), false);
         } catch (RuntimeException $e) {
             $this->error($e->getMessage());
 
             return 1;
         }
 
-        $this->info(sprintf('Created [%s].', $file));
+        $this->info(Message::format('Created [%s].', $file));
 
         return 0;
     }
@@ -119,7 +122,7 @@ abstract class TableMigrationCommand extends Command
     /**
      * @return array<int, array{0: string, 1: int, 2: string}>
      */
-    protected function getArguments()
+    protected function getArguments(): array
     {
         return [['module', InputArgument::OPTIONAL, 'The module identity, e.g. Shop or Commerce/Checkout']];
     }
