@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit\Support;
 
 use Pharaonic\Laravel\Modulator\Support\ConfigEditor;

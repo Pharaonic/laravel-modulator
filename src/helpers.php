@@ -4,6 +4,7 @@ declare(strict_types=1);
 
 use Pharaonic\Laravel\Modulator\Facades\Modules;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 if (! function_exists('module_path')) {
     /**
@@ -23,7 +24,7 @@ if (! function_exists('module_path')) {
         $found = Modules::find($module);
 
         if ($found === null) {
-            throw new InvalidArgumentException(sprintf('Module [%s] does not exist.', $module));
+            throw new InvalidArgumentException(Message::format('Module [%s] does not exist.', $module));
         }
 
         return $found->path($extra);

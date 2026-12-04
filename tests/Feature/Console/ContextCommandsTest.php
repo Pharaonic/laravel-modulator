@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Feature\Console;
 
 use Pharaonic\Laravel\Modulator\Tests\TestCase;

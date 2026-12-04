@@ -1,10 +1,12 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit;
 
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\Discovery\Source;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
 use PHPUnit\Framework\TestCase;
 
 class ModuleRegistryTest extends TestCase
@@ -23,7 +25,7 @@ class ModuleRegistryTest extends TestCase
     private function errors(ModuleRegistry $registry): array
     {
         return array_values(array_map(static function (Diagnostic $diagnostic): string {
-            return $diagnostic->message;
+            return $diagnostic->message();
         }, array_filter($registry->diagnostics(), static function (Diagnostic $diagnostic): bool {
             return $diagnostic->isError();
         })));
@@ -168,7 +170,7 @@ class ModuleRegistryTest extends TestCase
 
         $this->assertTrue($registry->find('Shop')->isEnabled());
         $this->assertCount(2, $this->errors($registry));
-        $this->assertStringContainsString('[Ghost], which is not a discovered module', $registry->diagnostics()[1]->message);
+        $this->assertStringContainsString('[Ghost], which is not a discovered module', $registry->diagnostics()[1]->message());
     }
 
     public function test_a_child_cannot_be_named_after_a_reserved_parent_namespace(): void
