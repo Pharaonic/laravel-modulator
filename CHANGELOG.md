@@ -2,6 +2,22 @@
 
 All notable changes to this project are documented here.
 
+## 11.3.0 - Unreleased
+
+### Added
+
+- Every package message is translated through Laravel's translator, in English and Arabic: command output, command and option help, errors and `module:doctor` findings. The translations are in the `modulator` namespace and publish with the `pharaonic`, `laravel-modulator`, `pharaonic-translations` and `modulator-translations` tags to `lang/vendor/modulator`.
+
+### Changed
+
+- Behavior Changes from 11.2.x: messages follow the application locale; `vendor:publish --tag=pharaonic` and `--tag=laravel-modulator` also publish the translations; generated files start with `declare(strict_types=1);`; the module manifest format changed (version 2) and is rebuilt automatically, because findings now keep their pattern and arguments so they are shown in the current locale.
+- Package PHP files (configuration, tests) declare `strict_types`, and internal signatures have native types.
+- The CI workflow runs staged validation, style, analysis, tests, security and archive jobs with a final quality gate, and pins third-party actions.
+
+### Fixed
+
+- In one process (`Artisan::call()`), a command targeting a module created after the application booted, such as `module:make:model` right after `module:make`, failed with "Module does not exist". Module commands now find it.
+
 ## 11.2.1 - 2026-11-23
 
 ### Changed

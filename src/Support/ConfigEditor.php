@@ -94,7 +94,7 @@ final class ConfigEditor
         try {
             $tokens = token_get_all($code, TOKEN_PARSE);
         } catch (ParseError $e) {
-            throw new RuntimeException('The configuration file has a syntax error: '.$e->getMessage());
+            throw new RuntimeException(Message::format('The configuration file has a syntax error: %s', $e->getMessage()));
         }
 
         $offsets = [];
@@ -117,13 +117,13 @@ final class ConfigEditor
         }
 
         if ($return === null) {
-            throw new RuntimeException('The configuration file does not return an array.');
+            throw new RuntimeException(Message::format('The configuration file does not return an array.'));
         }
 
         $open = $this->arrayStart($tokens, $this->next($tokens, $return));
 
         if ($open === null) {
-            throw new RuntimeException('The configuration file does not return a literal array.');
+            throw new RuntimeException(Message::format('The configuration file does not return a literal array.'));
         }
 
         $close = $this->matching($tokens, $open);
@@ -157,7 +157,7 @@ final class ConfigEditor
             }
 
             if ($found !== null) {
-                throw new RuntimeException('The configuration file declares the [disabled] key twice. Keep one of them.');
+                throw new RuntimeException(Message::format('The configuration file declares the [disabled] key twice. Keep one of them.'));
             }
 
             $found = [$i, $this->next($tokens, $arrow)];
@@ -310,7 +310,7 @@ final class ConfigEditor
             $offset += strlen($text);
         }
 
-        throw new RuntimeException('The configuration file does not return a literal array.');
+        throw new RuntimeException(Message::format('The configuration file does not return a literal array.'));
     }
 
     /**
@@ -323,7 +323,7 @@ final class ConfigEditor
     private function verify(string $edited, array $expected): string
     {
         if ($this->read($edited) !== $expected) {
-            throw new RuntimeException('The [disabled] list could not be edited safely; the file was not changed. Edit it by hand.');
+            throw new RuntimeException(Message::format('The [disabled] list could not be edited safely; the file was not changed. Edit it by hand.'));
         }
 
         return $edited;
@@ -331,7 +331,7 @@ final class ConfigEditor
 
     private function computed(): RuntimeException
     {
-        return new RuntimeException('The [disabled] list is not a plain list of strings (it is computed, e.g. with env() or a variable), so it cannot be edited safely. Edit it by hand or make it a literal list.');
+        return new RuntimeException(Message::format('The [disabled] list is not a plain list of strings (it is computed, e.g. with env() or a variable), so it cannot be edited safely. Edit it by hand or make it a literal list.'));
     }
 
     /**
@@ -403,7 +403,7 @@ final class ConfigEditor
             }
         }
 
-        throw new RuntimeException('The configuration file has an unclosed array.');
+        throw new RuntimeException(Message::format('The configuration file has an unclosed array.'));
     }
 
     private function indentation(string $code, int $offset): string

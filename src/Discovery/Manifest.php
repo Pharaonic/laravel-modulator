@@ -7,9 +7,10 @@ namespace Pharaonic\Laravel\Modulator\Discovery;
 use Illuminate\Filesystem\Filesystem;
 use Pharaonic\Laravel\Modulator\Autoload\Autoloader;
 use Pharaonic\Laravel\Modulator\Contracts\Pool;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\DirectoryPool;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 /**
@@ -26,11 +27,11 @@ use RuntimeException;
  * @phpstan-import-type SourceData from Source
  *
  * @phpstan-type PoolData array{name: string, path: string, namespace: string, priority: int, package: string|null, legacy: bool}
- * @phpstan-type ManifestData array{version: int, signature: string, pools: list<PoolData>, sources: list<SourceData>, classmap: array<string, array<string, string>>, diagnostics: list<array{level: string, message: string, module: string|null}>, watch: array<string, int|null>}
+ * @phpstan-type ManifestData array{version: int, signature: string, pools: list<PoolData>, sources: list<SourceData>, classmap: array<string, array<string, string>>, diagnostics: list<array{level: string, message: string, arguments: list<string|int|float>, module: string|null}>, watch: array<string, int|null>}
  */
 final class Manifest
 {
-    public const VERSION = 1;
+    public const VERSION = 2;
 
     /**
      * @var ManifestData|null
@@ -45,7 +46,7 @@ final class Manifest
         private PoolResolver $resolver,
         private Autoloader $autoloader,
         private string $path,
-        private $pools,
+        private mixed $pools,
         private bool $cache
     ) {}
 
@@ -99,7 +100,7 @@ final class Manifest
         $data = $this->discover($configured, $this->signature($configured));
 
         if (! $this->isWritable()) {
-            throw new RuntimeException(sprintf('The [%s] directory must be present and writable.', dirname($this->path)));
+            throw new RuntimeException(Message::format('The [%s] directory must be present and writable.', dirname($this->path)));
         }
 
         $this->write($data);
@@ -178,7 +179,7 @@ final class Manifest
 
         foreach ($pools as $pool) {
             if (isset($names[$pool->name()])) {
-                $diagnostics[] = Diagnostic::error(sprintf('Two pools are named [%s]. Pool names must be unique.', $pool->name()));
+                $diagnostics[] = Diagnostic::error(Message::of('Two pools are named [%s]. Pool names must be unique.', $pool->name()));
             }
 
             $names[$pool->name()] = true;

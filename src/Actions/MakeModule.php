@@ -9,8 +9,9 @@ use Illuminate\Contracts\Foundation\Application;
 use Illuminate\Filesystem\Filesystem;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
 use Pharaonic\Laravel\Modulator\ModuleRegistry;
-use Pharaonic\Laravel\Modulator\Support\Files;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use Pharaonic\Laravel\Modulator\Support\Stubs;
 use RuntimeException;
 use Throwable;
@@ -56,25 +57,25 @@ final class MakeModule
         $pool = is_string($poolName) ? $this->manifest->pool($poolName) : null;
 
         if ($pool === null || $pool['package'] !== null || $pool['legacy']) {
-            throw new RuntimeException(sprintf('The generation pool [%s] (pharaonic.modulator.generation.pool) must be a configured application pool with the app/ layout.', is_scalar($poolName) ? (string) $poolName : ''));
+            throw new RuntimeException(Message::format('The generation pool [%s] (pharaonic.modulator.generation.pool) must be a configured application pool with the app/ layout.', is_scalar($poolName) ? (string) $poolName : ''));
         }
 
         foreach ($this->registry->sources($id) as $source) {
             throw new RuntimeException($source->package !== null
-                ? sprintf('Module [%s] already exists in the package [%s]. Run "php artisan module:publish %s" to get a local copy.', $id, $source->package, $id)
-                : sprintf('Module [%s] already exists at [%s].', $id, $source->path));
+                ? Message::format('Module [%s] already exists in the package [%s]. Run "php artisan module:publish %s" to get a local copy.', $id, $source->package, $id)
+                : Message::format('Module [%s] already exists at [%s].', $id, $source->path));
         }
 
         $target = $this->target($id, $pool);
 
         if (file_exists($target)) {
-            throw new RuntimeException(sprintf('[%s] already exists. Choose another identity or remove the directory.', $target));
+            throw new RuntimeException(Message::format('[%s] already exists. Choose another identity or remove the directory.', $target));
         }
 
         $namespace = trim($pool['namespace'], '\\').'\\'.Identity::namespace($id);
         $stubs = Stubs::fromConfig($this->config->get('pharaonic.modulator.generation.stubs'), $this->app->basePath('stubs'.DIRECTORY_SEPARATOR.'modulator'));
 
-        Files::locked($this->app->storagePath(), 'make', function () use ($id, $target, $stubs, $namespace, $plain): void {
+        SafeFilesystem::locked($this->app->storagePath(), 'make', function () use ($id, $target, $stubs, $namespace, $plain): void {
             $this->create($id, $target, $stubs, $namespace, $plain);
         });
 
@@ -110,7 +111,7 @@ final class MakeModule
             $rest = array_slice($segments, count(Identity::segments($ancestor)));
 
             if (count($rest) === 1 && in_array($rest[0], Identity::RESERVED_CHILDREN, true)) {
-                throw new RuntimeException(sprintf('A child module of [%s] cannot be named [%s]: the parent maps that namespace itself.', $ancestor, $rest[0]));
+                throw new RuntimeException(Message::format('A child module of [%s] cannot be named [%s]: the parent maps that namespace itself.', $ancestor, $rest[0]));
             }
 
             if ($parent->pool() === $pool['name']) {
@@ -141,7 +142,7 @@ final class MakeModule
     private function create(string $id, string $target, Stubs $stubs, string $namespace, bool $plain): void
     {
         $files = new Filesystem;
-        $workspace = Files::workspace($this->app->storagePath(), 'tmp').DIRECTORY_SEPARATOR.bin2hex(random_bytes(8));
+        $workspace = SafeFilesystem::workspace($this->app->storagePath(), 'tmp').DIRECTORY_SEPARATOR.bin2hex(random_bytes(8));
         $replace = [
             'namespace' => $namespace,
             'name' => Identity::name($id),
@@ -156,24 +157,24 @@ final class MakeModule
                 }
 
                 $path = str_replace(['{name}', '/'], [Identity::name($id), DIRECTORY_SEPARATOR], $file);
-                Files::put($workspace.DIRECTORY_SEPARATOR.$path, $stubs->render($stub, $replace), false);
+                SafeFilesystem::put($workspace.DIRECTORY_SEPARATOR.$path, $stubs->render($stub, $replace), false);
             }
 
             foreach ($plain ? [] : self::DIRECTORIES as $directory) {
-                Files::put($workspace.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $directory).DIRECTORY_SEPARATOR.'.gitkeep', '', false);
+                SafeFilesystem::put($workspace.DIRECTORY_SEPARATOR.str_replace('/', DIRECTORY_SEPARATOR, $directory).DIRECTORY_SEPARATOR.'.gitkeep', '', false);
             }
 
             if (file_exists($target)) {
-                throw new RuntimeException(sprintf('[%s] already exists.', $target));
+                throw new RuntimeException(Message::format('[%s] already exists.', $target));
             }
 
             $files->ensureDirectoryExists(dirname($target), 0755, true);
-            Files::move($workspace, $target);
+            SafeFilesystem::move($workspace, $target);
         } catch (Throwable $e) {
-            throw new RuntimeException('The module was not created: '.$e->getMessage(), 0, $e);
+            throw new RuntimeException(Message::format('The module was not created: %s', $e->getMessage()), 0, $e);
         } finally {
             if (is_dir($workspace)) {
-                Files::deleteDirectory($workspace);
+                SafeFilesystem::deleteDirectory($workspace);
             }
         }
     }

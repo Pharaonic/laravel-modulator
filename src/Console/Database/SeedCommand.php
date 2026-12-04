@@ -5,11 +5,14 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Database;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 final class SeedCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -39,7 +42,7 @@ final class SeedCommand extends Command
         $class = str_starts_with($class, '\\') ? ltrim($class, '\\') : $namespace.$class;
 
         if (preg_match('/^[A-Za-z_][A-Za-z0-9_]*(\\\\[A-Za-z_][A-Za-z0-9_]*)*$/', $class) !== 1 || ! class_exists($class)) {
-            $this->error(sprintf('The seeder [%s] does not exist. Create it with "php artisan module:make:seeder %s <Name>".', $class, $module->id()));
+            $this->error(Message::format('The seeder [%s] does not exist. Create it with "php artisan module:make:seeder %s <Name>".', $class, $module->id()));
 
             return 1;
         }

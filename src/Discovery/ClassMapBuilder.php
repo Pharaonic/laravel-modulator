@@ -5,8 +5,9 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Discovery;
 
 use FilesystemIterator;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use RecursiveDirectoryIterator;
 use RecursiveIteratorIterator;
 use SplFileInfo;
@@ -50,7 +51,7 @@ final class ClassMapBuilder
                 }
 
                 if (strcasecmp($declared, $class) !== 0) {
-                    $diagnostics[] = Diagnostic::warning(sprintf(
+                    $diagnostics[] = Diagnostic::warning(Message::of(
                         'File [%s] declares [%s] but its path maps to [%s] (PSR-4). It is not autoloaded.',
                         $file,
                         $declared,
@@ -77,7 +78,7 @@ final class ClassMapBuilder
     private function files(string $directory, array $exclude): array
     {
         $files = [];
-        $directory = Files::normalize($directory);
+        $directory = SafeFilesystem::normalize($directory);
         $iterator = new RecursiveIteratorIterator(
             new RecursiveDirectoryIterator($directory, FilesystemIterator::SKIP_DOTS)
         );
@@ -91,7 +92,7 @@ final class ClassMapBuilder
             $path = $file->getPathname();
 
             foreach ($exclude as $excluded) {
-                if (Files::within($path, $excluded)) {
+                if (SafeFilesystem::within($path, $excluded)) {
                     continue 2;
                 }
             }
