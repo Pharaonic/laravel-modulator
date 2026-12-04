@@ -111,7 +111,7 @@ final class ModulatorServiceProvider extends ServiceProvider
         ], ['pharaonic', 'laravel-modulator', 'pharaonic-config', 'modulator-config', 'config', 'modulator']);
 
         $this->publishes([
-            Message::path() => lang_path('vendor'.DIRECTORY_SEPARATOR.Message::NAMESPACE),
+            Message::path() => lang_path('vendor'.DIRECTORY_SEPARATOR.Message::TRANSLATION_NAMESPACE),
         ], ['pharaonic', 'laravel-modulator', 'pharaonic-translations', 'modulator-translations']);
 
         // Stubs are an opt-in customization, so they are not in the "pharaonic" and "laravel-modulator" tags.
@@ -210,7 +210,7 @@ final class ModulatorServiceProvider extends ServiceProvider
     {
         $add = static function (mixed $translator): void {
             if ($translator instanceof Translator) {
-                $translator->addNamespace(Message::NAMESPACE, Message::path());
+                $translator->addNamespace(Message::TRANSLATION_NAMESPACE, Message::path());
             }
         };
 
