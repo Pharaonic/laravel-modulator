@@ -2,59 +2,44 @@
 
 declare(strict_types=1);
 
-namespace Pharaonic\Laravel\Modulator\Tests\Unit\Support;
-
 use Pharaonic\Laravel\Modulator\Support\ModuleSelection;
+use Pharaonic\Laravel\Modulator\Tests\Concerns\ModuleSelectionHelpers;
 use Pharaonic\Laravel\Modulator\Tests\Unit\FilesystemTestCase;
 
-class ModuleSelectionTest extends FilesystemTestCase
-{
-    /**
-     * @var string|false
-     */
-    private $ci;
+uses(FilesystemTestCase::class, ModuleSelectionHelpers::class);
 
-    protected function setUp(): void
-    {
-        parent::setUp();
+beforeEach(function () {
+    $this->ci = getenv('CI');
+});
 
-        $this->ci = getenv('CI');
-    }
+afterEach(function () {
+    putenv($this->ci === false ? 'CI' : 'CI='.$this->ci);
+});
 
-    protected function tearDown(): void
-    {
-        putenv($this->ci === false ? 'CI' : 'CI='.$this->ci);
+test('it keeps the selection per user outside version control', function () {
+    $context = new ModuleSelection($this->base);
 
-        parent::tearDown();
-    }
+    $this->assertNull($context->get());
 
-    public function test_it_keeps_the_selection_per_user_outside_version_control(): void
-    {
-        $context = new ModuleSelection($this->base);
+    $context->set('Shop/Orders');
 
-        $this->assertNull($context->get());
+    $this->assertSame('Shop/Orders', (new ModuleSelection($this->base))->get());
+    $this->assertFileExists($this->base.'/framework/modulator/.gitignore');
+    $this->assertCount(1, glob($this->base.'/framework/modulator/context/*.json') ?: []);
 
-        $context->set('Shop/Orders');
+    $this->assertTrue($context->clear());
+    $this->assertNull($context->get());
+});
 
-        $this->assertSame('Shop/Orders', (new ModuleSelection($this->base))->get());
-        $this->assertFileExists($this->base.'/framework/modulator/.gitignore');
-        $this->assertCount(1, glob($this->base.'/framework/modulator/context/*.json') ?: []);
+test('it is trusted only on interactive consoles outside ci and production', function () {
+    putenv('CI');
+    $this->assertTrue(ModuleSelection::isTrusted(true, false));
+    $this->assertFalse(ModuleSelection::isTrusted(false, false));
+    $this->assertFalse(ModuleSelection::isTrusted(true, true));
 
-        $this->assertTrue($context->clear());
-        $this->assertNull($context->get());
-    }
+    putenv('CI=true');
+    $this->assertFalse(ModuleSelection::isTrusted(true, false));
 
-    public function test_it_is_trusted_only_on_interactive_consoles_outside_ci_and_production(): void
-    {
-        putenv('CI');
-        $this->assertTrue(ModuleSelection::isTrusted(true, false));
-        $this->assertFalse(ModuleSelection::isTrusted(false, false));
-        $this->assertFalse(ModuleSelection::isTrusted(true, true));
-
-        putenv('CI=true');
-        $this->assertFalse(ModuleSelection::isTrusted(true, false));
-
-        putenv('CI=false');
-        $this->assertTrue(ModuleSelection::isTrusted(true, false));
-    }
-}
+    putenv('CI=false');
+    $this->assertTrue(ModuleSelection::isTrusted(true, false));
+});
