@@ -2,7 +2,7 @@
 
 All notable changes to this project are documented here.
 
-## 9.2.1 - Unreleased
+## 9.2.1 - 2026-12-04
 
 ### Compatibility
 
