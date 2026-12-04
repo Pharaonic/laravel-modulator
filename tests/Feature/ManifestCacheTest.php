@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Feature;
 
 use Pharaonic\Laravel\Modulator\Facades\Modules;
@@ -33,7 +35,7 @@ class ManifestCacheTest extends TestCase
 
         $this->assertFileExists($this->manifest());
         $data = $this->data();
-        $this->assertSame(1, $data['version']);
+        $this->assertSame(\Pharaonic\Laravel\Modulator\Discovery\Manifest::VERSION, $data['version']);
         $this->assertSame(['Modules\\Shop\\Models\\Item' => realpath($this->base.'/Modules/Shop/app/Models/Item.php')], $data['classmap']['Shop']);
 
         $before = filemtime($this->manifest());

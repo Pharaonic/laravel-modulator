@@ -20,9 +20,10 @@
 - API Reference
   - [Command Reference](#commands)
   - [PHP API](#api-reference)
-  - [Upgrading From 1.x](#upgrade-guide)
 - Examples
   - [Use Cases](#examples)
   - [Troubleshooting](#troubleshooting)
 - Community
   - [Contributors](#contributors)
+- Upgrades
+  - [Upgrading From 1.x](#upgrade-guide)

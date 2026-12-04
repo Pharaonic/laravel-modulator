@@ -6,6 +6,7 @@ namespace Pharaonic\Laravel\Modulator;
 
 use Pharaonic\Laravel\Modulator\Discovery\Source;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 /**
  * A logical module: one identity, resolved to the source that won selection.
@@ -20,7 +21,7 @@ final class Module
     public function __construct(
         private Source $source,
         private bool $enabled,
-        private ?string $disabledReason,
+        private ?Message $disabledReason,
         private ?string $parent,
         private array $children
     ) {
@@ -128,7 +129,7 @@ final class Module
      */
     public function disabledReason(): ?string
     {
-        return $this->disabledReason;
+        return $this->disabledReason === null ? null : $this->disabledReason->render();
     }
 
     /**

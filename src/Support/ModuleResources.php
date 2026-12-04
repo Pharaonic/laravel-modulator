@@ -38,10 +38,9 @@ use ReflectionClass;
 final class ModuleResources extends ServiceProvider
 {
     /**
-     * @param  Application  $app
      * @param  list<string>  $classes  The module classes (from the manifest class map).
      */
-    public function __construct($app, private Module $module, private array $classes = [])
+    public function __construct(Application $app, private Module $module, private array $classes = [])
     {
         parent::__construct($app);
     }

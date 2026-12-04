@@ -6,7 +6,8 @@ namespace Pharaonic\Laravel\Modulator\Console\Development;
 
 use Illuminate\Console\Command;
 use Illuminate\Contracts\Config\Repository;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Support\ViteEntries;
 
 /**
@@ -15,7 +16,8 @@ use Pharaonic\Laravel\Modulator\Support\ViteEntries;
  */
 final class ViteCommand extends Command
 {
-    use ResolvesModules;
+    use CanTranslateHelp;
+    use CanResolveModules;
 
     /**
      * @var string

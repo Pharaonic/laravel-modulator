@@ -41,3 +41,12 @@ There is no automatic conversion: a namespace change touches your code. For each
 :::warning
 Keep only one copy at a time: `Modules/Shop` (priority 100) shadows `app/Modules/Shop` (priority 90), so a half-moved module runs from the new copy only.
 :::
+
+### From 9.1 To 9.2
+
+No change is required. What behaves differently:
+
+- Messages, command help and `module:doctor` findings follow the application locale (English and Arabic are included). Tests that match English output keep working under the `en` locale.
+- `vendor:publish --tag=pharaonic` and `--tag=laravel-modulator` also publish the translations to `lang/vendor/modulator`.
+- Generated files start with `declare(strict_types=1);`. Published stubs in `stubs/modulator` are not changed; add the line to them if you want it.
+- The module manifest format changed; it is rebuilt automatically the first time the application boots (run `php artisan module:cache` on deployment as before).

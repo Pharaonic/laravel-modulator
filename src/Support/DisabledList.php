@@ -48,7 +48,7 @@ final class DisabledList
      */
     public function edit(callable $edit): bool
     {
-        return Files::locked($this->storage, 'config', function () use ($edit): bool {
+        return SafeFilesystem::locked($this->storage, 'config', function () use ($edit): bool {
             $published = is_file($this->file);
             $code = $this->code();
             $edited = $edit(new ConfigEditor, $code);
@@ -58,10 +58,10 @@ final class DisabledList
             }
 
             if ($published && ! is_writable($this->file)) {
-                throw new RuntimeException(sprintf('[%s] is not writable. Change the [disabled] list in source control and deploy it.', $this->file));
+                throw new RuntimeException(Message::format('[%s] is not writable. Change the [disabled] list in source control and deploy it.', $this->file));
             }
 
-            Files::put($this->file, $edited);
+            SafeFilesystem::put($this->file, $edited);
 
             return ! $published;
         });
@@ -75,7 +75,7 @@ final class DisabledList
         $code = @file_get_contents(is_file($this->file) ? $this->file : dirname(__DIR__, 2).'/config/modulator.php');
 
         if ($code === false) {
-            throw new RuntimeException(sprintf('Cannot read [%s].', $this->file));
+            throw new RuntimeException(Message::format('Cannot read [%s].', $this->file));
         }
 
         return $code;

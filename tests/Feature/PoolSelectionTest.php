@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Feature;
 
 use Pharaonic\Laravel\Modulator\Facades\Modules;
@@ -108,7 +110,7 @@ class PoolSelectionTest extends TestCase
         $this->reload();
 
         $this->assertNull(Modules::find('Twin'));
-        $this->assertStringContainsString('same priority (60) by pools [acme/one], [acme/two]', $this->registry()->diagnostics()[0]->message);
+        $this->assertStringContainsString('same priority (60) by pools [acme/one], [acme/two]', $this->registry()->diagnostics()[0]->message());
     }
 
     public function test_custom_pool_classes_are_supported(): void
