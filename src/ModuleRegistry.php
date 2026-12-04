@@ -425,11 +425,15 @@ final class ModuleRegistry
 
             $component = [];
 
-            do {
-                $member = array_pop($stack);
+            // Pop the component down to $id, which is on the stack.
+            while (($member = array_pop($stack)) !== null) {
                 unset($onStack[$member]);
                 $component[] = $member;
-            } while ($member !== $id);
+
+                if ($member === $id) {
+                    break;
+                }
+            }
 
             if (count($component) === 1 && ! in_array($id, $this->requirements($id), true)) {
                 return;
