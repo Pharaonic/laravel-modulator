@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Feature;
 
 use Pharaonic\Laravel\Modulator\Facades\Modules;
@@ -63,7 +65,7 @@ class NestedModuleTest extends TestCase
         $this->reload();
 
         $messages = array_map(static function ($diagnostic) {
-            return $diagnostic->message;
+            return $diagnostic->message();
         }, $this->registry()->diagnostics());
 
         $this->assertNotEmpty(preg_grep('/shares its namespace \[Modules\\\\Store\\\\Checkout\\\\Payments\\\\\]/', $messages));

@@ -6,12 +6,15 @@ namespace Pharaonic\Laravel\Modulator\Console\Architecture;
 
 use Illuminate\Console\Command;
 use Pharaonic\Laravel\Modulator\Actions\CheckBoundaries;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
+use Pharaonic\Laravel\Modulator\Support\Message;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 
 final class CheckCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -50,18 +53,18 @@ final class CheckCommand extends Command
         }
 
         if ($violations === []) {
-            $this->info('No boundary violations found.');
+            $this->info(Message::format('No boundary violations found.'));
 
             return 0;
         }
 
         foreach ($violations as $violation) {
-            $file = Files::relative($violation['file'], $this->laravel->basePath());
+            $file = SafeFilesystem::relative($violation['file'], $this->laravel->basePath());
             $this->error(sprintf('  %s:%d', $file, $violation['line']));
             $this->line('  '.$violation['message']);
         }
 
-        $this->line(sprintf('%d violation(s).', count($violations)));
+        $this->line(Message::format('%d violation(s).', count($violations)));
 
         return 1;
     }

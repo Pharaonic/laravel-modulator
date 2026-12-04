@@ -104,7 +104,7 @@ final class ViteEntries
         $module = Resolve::make($app, ModuleRegistry::class)->find($id);
 
         if ($module === null) {
-            throw new InvalidArgumentException(sprintf('Module [%s] does not exist.', $id));
+            throw new InvalidArgumentException(Message::format('Module [%s] does not exist.', $id));
         }
 
         return $module;
@@ -113,7 +113,7 @@ final class ViteEntries
     private static function basePath(Container $app): string
     {
         if (! method_exists($app, 'basePath')) {
-            throw new LogicException('The application base path is not available.');
+            throw new LogicException(Message::format('The application base path is not available.'));
         }
 
         $path = $app->basePath();
