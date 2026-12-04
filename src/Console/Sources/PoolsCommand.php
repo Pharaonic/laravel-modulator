@@ -5,12 +5,15 @@ declare(strict_types=1);
 namespace Pharaonic\Laravel\Modulator\Console\Sources;
 
 use Illuminate\Console\Command;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Discovery\Manifest;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 final class PoolsCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -45,12 +48,12 @@ final class PoolsCommand extends Command
                 $pool['namespace'],
                 $pool['path'].(is_dir($pool['path']) ? '' : ' (missing)'),
                 $pool['package'] ?? '-',
-                $pool['legacy'] ? 'yes' : 'no',
+                $pool['legacy'] ? Message::format('yes') : Message::format('no'),
                 (string) ($counts[$pool['name']] ?? 0),
             ];
         }
 
-        $this->table(['Pool', 'Priority', 'Namespace', 'Path', 'Package', 'Legacy', 'Active modules'], $rows);
+        $this->table([Message::format('Pool'), Message::format('Priority'), Message::format('Namespace'), Message::format('Path'), Message::format('Package'), Message::format('Legacy'), Message::format('Active modules')], $rows);
 
         return 0;
     }

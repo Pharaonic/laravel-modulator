@@ -4,12 +4,13 @@ declare(strict_types=1);
 
 namespace Pharaonic\Laravel\Modulator\Concerns;
 
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 /**
  * @internal
  */
-trait ReportsDiagnostics
+trait CanReportDiagnostics
 {
     /**
      * Print the diagnostics and return how many are errors.
@@ -23,9 +24,9 @@ trait ReportsDiagnostics
         foreach ($diagnostics as $diagnostic) {
             if ($diagnostic->isError()) {
                 $errors++;
-                $this->error('  ERROR  '.$diagnostic->message);
+                $this->error(Message::format('  ERROR  %s', $diagnostic->message()));
             } else {
-                $this->warn('  WARN   '.$diagnostic->message);
+                $this->warn(Message::format('  WARN   %s', $diagnostic->message()));
             }
         }
 

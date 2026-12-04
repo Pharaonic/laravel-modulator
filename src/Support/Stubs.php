@@ -22,7 +22,7 @@ final class Stubs
      * @param  mixed  $custom  The `generation.stubs` value.
      * @param  string|null  $published  The directory `vendor:publish --tag=modulator-stubs` writes to, used when $custom is null.
      */
-    public static function fromConfig($custom, ?string $published = null): self
+    public static function fromConfig(mixed $custom, ?string $published = null): self
     {
         if (is_string($custom) && $custom !== '') {
             return new self(rtrim($custom, '/\\'));
@@ -59,7 +59,7 @@ final class Stubs
         $stub = @file_get_contents($file);
 
         if ($stub === false) {
-            throw new RuntimeException(sprintf('The stub [%s] does not exist.', $file));
+            throw new RuntimeException(Message::format('The stub [%s] does not exist.', $file));
         }
 
         $tokens = [];

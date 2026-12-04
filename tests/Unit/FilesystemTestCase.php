@@ -1,8 +1,10 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Unit;
 
-use Pharaonic\Laravel\Modulator\Support\Files;
+use Pharaonic\Laravel\Modulator\Support\SafeFilesystem;
 use Pharaonic\Laravel\Modulator\Tests\WritesFiles;
 use PHPUnit\Framework\TestCase;
 
@@ -24,7 +26,7 @@ abstract class FilesystemTestCase extends TestCase
 
     protected function tearDown(): void
     {
-        Files::deleteDirectory($this->base);
+        SafeFilesystem::deleteDirectory($this->base);
 
         parent::tearDown();
     }
