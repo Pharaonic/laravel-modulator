@@ -2,6 +2,13 @@
 
 All notable changes to this project are documented here.
 
+## 12.1.1 - Unreleased
+
+### Compatibility
+
+- The package's own tests run on Pest (`pestphp/pest` ^3.8 || ^4.0, development only) with the same coverage; `composer test` runs `vendor/bin/pest`. Nothing changes for applications.
+- `ModuleRegistry` analyses clean with PHPStan on PHP 8.5 with the lowest dependencies (the dependency-cycle check no longer uses a possibly-null array key); behavior is unchanged.
+
 ## 12.1.0 - 2026-12-04
 
 ### Added
