@@ -7,11 +7,15 @@ namespace Pharaonic\Laravel\Modulator\Console\Make;
 use Illuminate\Console\Command;
 use InvalidArgumentException;
 use Pharaonic\Laravel\Modulator\Actions\MakeModule;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use RuntimeException;
 
 final class ModuleMakeCommand extends Command
 {
+    use CanTranslateHelp;
+
     /**
      * @var string
      */
@@ -37,8 +41,8 @@ final class ModuleMakeCommand extends Command
             return 1;
         }
 
-        $this->info(sprintf('Module [%s] created at [%s].', $id, $module['path']));
-        $this->line(sprintf('Namespace: %s\\ (app/). Add classes with module:make:*, e.g. "php artisan module:make:model %s Product".', $module['namespace'], $id));
+        $this->info(Message::format('Module [%s] created at [%s].', $id, $module['path']));
+        $this->line(Message::format('Namespace: %s\\ (app/). Add classes with module:make:*, e.g. "php artisan module:make:model %s Product".', $module['namespace'], $id));
 
         return 0;
     }

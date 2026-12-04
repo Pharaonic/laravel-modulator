@@ -6,14 +6,17 @@ namespace Pharaonic\Laravel\Modulator\Console\Sources;
 
 use Illuminate\Console\Command;
 use InvalidArgumentException;
-use Pharaonic\Laravel\Modulator\Concerns\ResolvesModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanResolveModules;
+use Pharaonic\Laravel\Modulator\Concerns\CanTranslateHelp;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 use Pharaonic\Laravel\Modulator\Support\ModuleLock;
 use RuntimeException;
 
 final class SourceCommand extends Command
 {
-    use ResolvesModules;
+    use CanResolveModules;
+    use CanTranslateHelp;
 
     /**
      * @var string
@@ -44,7 +47,7 @@ final class SourceCommand extends Command
         $module = $registry->find($id);
 
         if ($sources === []) {
-            $this->error(sprintf('Module [%s] does not exist. Run module:list to see the modules.', $id));
+            $this->error(Message::format('Module [%s] does not exist. Run module:list to see the modules.', $id));
 
             return 1;
         }
@@ -54,7 +57,7 @@ final class SourceCommand extends Command
         foreach ($sources as $source) {
             $active = $module !== null && $module->source() === $source;
             $rows[] = [
-                $active ? 'active' : ($module === null ? 'unresolved' : 'shadowed'),
+                $active ? Message::format('active') : ($module === null ? Message::format('unresolved') : Message::format('shadowed')),
                 $source->pool,
                 (string) $source->priority,
                 $source->package ?? '-',
@@ -62,24 +65,24 @@ final class SourceCommand extends Command
             ];
         }
 
-        $this->table(['Source', 'Pool', 'Priority', 'Package', 'Path'], $rows);
+        $this->table([Message::format('Source'), Message::format('Pool'), Message::format('Priority'), Message::format('Package'), Message::format('Path')], $rows);
 
         if ($module === null) {
-            $this->error(sprintf('No source of [%s] is active: two pools provide it with the same priority. Run module:doctor.', $id));
+            $this->error(Message::format('No source of [%s] is active: two pools provide it with the same priority. Run module:doctor.', $id));
 
             return 1;
         }
 
-        $this->line(sprintf('Status:  %s', $module->isEnabled() ? 'enabled' : 'disabled. '.$module->disabledReason()));
+        $this->line(Message::format('Status:  %s', $module->isEnabled() ? Message::format('enabled') : Message::format('disabled. %s', (string) $module->disabledReason())));
 
         if (count($sources) > 1) {
-            $this->line(sprintf(
+            $this->line(Message::format(
                 'Reason:  pool [%s] has the highest priority (%d); the other copies are ignored, even when the module is disabled.',
                 $module->pool(),
                 $module->source()->priority
             ));
         } else {
-            $this->line(sprintf('Reason:  pool [%s] is the only source.', $module->pool()));
+            $this->line(Message::format('Reason:  pool [%s] is the only source.', $module->pool()));
         }
 
         try {
@@ -90,7 +93,7 @@ final class SourceCommand extends Command
         }
 
         if ($lock !== null) {
-            $this->line(sprintf('Published: from %s %s (%s). module:doctor reports what the package changed since.', $lock['package'], $lock['version'] ?? '(unknown version)', ModuleLock::FILE));
+            $this->line(Message::format('Published: from %s %s (%s). module:doctor reports what the package changed since.', $lock['package'], $lock['version'] ?? Message::format('(unknown version)'), ModuleLock::FILE));
         }
 
         return 0;

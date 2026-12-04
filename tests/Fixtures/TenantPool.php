@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Fixtures;
 
 use Pharaonic\Laravel\Modulator\Contracts\Pool;

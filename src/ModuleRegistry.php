@@ -4,9 +4,10 @@ declare(strict_types=1);
 
 namespace Pharaonic\Laravel\Modulator;
 
+use Pharaonic\Laravel\Modulator\Data\Diagnostic;
 use Pharaonic\Laravel\Modulator\Discovery\Source;
-use Pharaonic\Laravel\Modulator\Support\Diagnostic;
 use Pharaonic\Laravel\Modulator\Support\Identity;
+use Pharaonic\Laravel\Modulator\Support\Message;
 
 /**
  * Every discovered logical module, its selected source and its effective state.
@@ -59,7 +60,7 @@ final class ModuleRegistry
     private array $cycles = [];
 
     /**
-     * @var array<string, array{0: bool, 1: string|null}>
+     * @var array<string, array{0: bool, 1: Message|null}>
      */
     private array $states = [];
 
@@ -92,10 +93,10 @@ final class ModuleRegistry
     /**
      * @internal
      *
-     * @param  array{sources: list<array{id: string, pool: string, priority: int, path: string, namespace: string, package: string|null, legacy: bool, dependencies: list<string>, exposes: list<string>}>, diagnostics: list<array{level: string, message: string, module: string|null}>}  $manifest
+     * @param  array{sources: list<array{id: string, pool: string, priority: int, path: string, namespace: string, package: string|null, legacy: bool, dependencies: list<string>, exposes: list<string>}>, diagnostics: list<array{level: string, message: string, arguments: list<string|int|float>, module: string|null}>}  $manifest
      * @param  mixed  $disabled  The `pharaonic.modulator.disabled` value.
      */
-    public static function fromManifest(array $manifest, $disabled): self
+    public static function fromManifest(array $manifest, mixed $disabled): self
     {
         return new self(
             array_map([Source::class, 'fromArray'], $manifest['sources']),
@@ -270,7 +271,7 @@ final class ModuleRegistry
 
         foreach ($lower as $ids) {
             if (count($ids) > 1) {
-                $this->diagnostics[] = Diagnostic::error(sprintf(
+                $this->diagnostics[] = Diagnostic::error(Message::of(
                     'Module identities [%s] differ only by case. They cannot be resolved on case-insensitive filesystems; rename one of them.',
                     implode('], [', $ids)
                 ));
@@ -287,7 +288,7 @@ final class ModuleRegistry
                     return $source->priority === $list[0]->priority;
                 });
 
-                $this->diagnostics[] = Diagnostic::error(sprintf(
+                $this->diagnostics[] = Diagnostic::error(Message::of(
                     'Module [%s] is provided with the same priority (%d) by pools [%s]. Give one pool a higher priority or remove a copy.',
                     $id,
                     $list[0]->priority,
@@ -326,7 +327,7 @@ final class ModuleRegistry
             $parentSource = $this->selected[$parent];
 
             if (in_array($name, Identity::RESERVED_CHILDREN, true) && count(Identity::segments($id)) === count(Identity::segments($parent)) + 1) {
-                $this->diagnostics[] = Diagnostic::error(sprintf(
+                $this->diagnostics[] = Diagnostic::error(Message::of(
                     'Module [%s] cannot be named [%s]: its parent [%s] maps "%s\\%s\\" itself. Rename the child module.',
                     $id,
                     $name,
@@ -339,7 +340,7 @@ final class ModuleRegistry
             $overlap = $parentSource->classPath().DIRECTORY_SEPARATOR.implode(DIRECTORY_SEPARATOR, array_slice(Identity::segments($id), count(Identity::segments($parent))));
 
             if (! $parentSource->legacy && is_dir($overlap)) {
-                $this->diagnostics[] = Diagnostic::error(sprintf(
+                $this->diagnostics[] = Diagnostic::error(Message::of(
                     'Module [%s] shares its namespace [%s\\] with the folder [%s] of its parent [%s]. Classes there are not autoloaded; move them or rename the child module.',
                     $id,
                     $source->namespace,
@@ -357,10 +358,9 @@ final class ModuleRegistry
     {
         foreach ($disabled as $id) {
             if (! is_string($id) || ! Identity::isValid($id)) {
-                $this->diagnostics[] = Diagnostic::error(sprintf(
-                    'Invalid entry %s in [pharaonic.modulator.disabled]: expected a module identity such as "Shop" or "Commerce/Checkout".',
-                    is_scalar($id) ? '['.$id.']' : 'of type '.gettype($id)
-                ));
+                $this->diagnostics[] = Diagnostic::error(is_scalar($id)
+                    ? Message::of('Invalid entry [%s] in [pharaonic.modulator.disabled]: expected a module identity such as "Shop" or "Commerce/Checkout".', (string) $id)
+                    : Message::of('Invalid entry of type %s in [pharaonic.modulator.disabled]: expected a module identity such as "Shop" or "Commerce/Checkout".', gettype($id)));
 
                 continue;
             }
@@ -368,7 +368,7 @@ final class ModuleRegistry
             $this->configuredDisabled[$id] = true;
 
             if (! isset($this->sources[$id])) {
-                $this->diagnostics[] = Diagnostic::warning(sprintf('[pharaonic.modulator.disabled] lists [%s], which is not a discovered module.', $id), $id);
+                $this->diagnostics[] = Diagnostic::warning(Message::of('[pharaonic.modulator.disabled] lists [%s], which is not a discovered module.', $id), $id);
             }
         }
     }
@@ -436,13 +436,13 @@ final class ModuleRegistry
             }
 
             sort($component, SORT_STRING);
-            $description = 'it is part of a requirement cycle between ['.implode('], [', $component).']';
+            $description = implode('], [', $component);
 
             foreach ($component as $member) {
                 $this->cycles[$member] = $description;
             }
 
-            $this->diagnostics[] = Diagnostic::error(sprintf(
+            $this->diagnostics[] = Diagnostic::error(Message::of(
                 'Modules [%s] require each other (through module.php dependencies or a parent). None of them is enabled.',
                 implode('], [', $component)
             ));
@@ -456,7 +456,7 @@ final class ModuleRegistry
     }
 
     /**
-     * @return array{0: bool, 1: string|null}
+     * @return array{0: bool, 1: Message|null}
      */
     private function state(string $id): array
     {
@@ -465,11 +465,11 @@ final class ModuleRegistry
         }
 
         if (isset($this->cycles[$id])) {
-            return $this->states[$id] = [false, 'Disabled because '.$this->cycles[$id].'.'];
+            return $this->states[$id] = [false, Message::of('Disabled because it is part of a requirement cycle between [%s].', $this->cycles[$id])];
         }
 
         if (isset($this->configuredDisabled[$id])) {
-            return $this->states[$id] = [false, 'Disabled in configuration (pharaonic.modulator.disabled).'];
+            return $this->states[$id] = [false, Message::of('Disabled in configuration (pharaonic.modulator.disabled).')];
         }
 
         $parent = $this->parents[$id] ?? null;
@@ -477,18 +477,18 @@ final class ModuleRegistry
         if ($parent !== null && ! $this->state($parent)[0]) {
             $this->blockers[$id] = $parent;
 
-            return $this->states[$id] = [false, sprintf('Disabled because its parent [%s] is disabled.', $parent)];
+            return $this->states[$id] = [false, Message::of('Disabled because its parent [%s] is disabled.', $parent)];
         }
 
         foreach ($this->selected[$id]->dependencies as $dependency) {
             if (! isset($this->selected[$dependency])) {
-                return $this->states[$id] = [false, sprintf('Disabled because its dependency [%s] is missing.', $dependency)];
+                return $this->states[$id] = [false, Message::of('Disabled because its dependency [%s] is missing.', $dependency)];
             }
 
             if (! $this->state($dependency)[0]) {
                 $this->blockers[$id] = $dependency;
 
-                return $this->states[$id] = [false, sprintf('Disabled because its dependency [%s] is disabled.', $dependency)];
+                return $this->states[$id] = [false, Message::of('Disabled because its dependency [%s] is disabled.', $dependency)];
             }
         }
 
@@ -508,9 +508,14 @@ final class ModuleRegistry
         foreach ($this->selected as $id => $source) {
             [$enabled, $reason] = $this->state($id);
 
-            if (! $enabled && $reason !== null && str_contains($reason, 'its dependency')) {
-                $message = sprintf('Module [%s] is not enabled. %s', $id, $reason);
-                $this->diagnostics[] = str_contains($reason, 'is missing') ? Diagnostic::error($message, $id) : Diagnostic::warning($message, $id);
+            if (! $enabled && $reason !== null) {
+                $dependency = $reason->arguments()[0] ?? '';
+
+                if ($reason->pattern() === 'Disabled because its dependency [%s] is missing.') {
+                    $this->diagnostics[] = Diagnostic::error(Message::of('Module [%s] is not enabled. Disabled because its dependency [%s] is missing.', $id, $dependency), $id);
+                } elseif ($reason->pattern() === 'Disabled because its dependency [%s] is disabled.') {
+                    $this->diagnostics[] = Diagnostic::warning(Message::of('Module [%s] is not enabled. Disabled because its dependency [%s] is disabled.', $id, $dependency), $id);
+                }
             }
 
             $this->modules[$id] = new Module($source, $enabled, $reason, $this->parents[$id], $children[$id] ?? []);
