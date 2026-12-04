@@ -28,7 +28,7 @@ Configuration keys (`pharaonic.modulator.*`), publish tags, and registered Blade
 - The CLI context lives in `storage/framework/modulator/context/<user>.json` and is read only on interactive consoles outside CI (`CI` set) and production.
 - Publish tags: `pharaonic`, `laravel-modulator`, `pharaonic-config`, and `modulator-config`. The 1.x tags `config` and `modulator` stay as deprecated aliases. Translations: `pharaonic`, `laravel-modulator`, `pharaonic-translations`, and `modulator-translations`. Stubs: `modulator-stubs` and `pharaonic-stubs` only.
 - Translations: namespace `modulator`, group `messages` (`resources/lang/{en,ar}/messages.php`). Keys are the English messages with sprintf placeholders, so a changed English message is a changed key: change both files, and say so in the changelog, because applications may override it.
-- Deprecated and kept until the first line that supports PHP 8.6: `module_path()` without a module. Removed in 6.0.0: `Core\ServiceProvider` and the camelCase 1.x helpers `modules()`, `getFiles()`, `getModuleDirectories()`, `studlyToSlug()`.
+- Deprecated and kept for the whole 13.x line (it supports PHP 8.6 from 13.2.0, but a line never ships a breaking change), and removed no earlier than the next line: `module_path()` without a module. Removed in 6.0.0: `Core\ServiceProvider` and the camelCase 1.x helpers `modules()`, `getFiles()`, `getModuleDirectories()`, `studlyToSlug()`.
 
 ## Code layout
 
