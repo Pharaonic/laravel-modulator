@@ -61,7 +61,7 @@ final class Identity
     public static function assert(string $id): string
     {
         if (! self::isValid($id)) {
-            throw new InvalidArgumentException(sprintf(
+            throw new InvalidArgumentException(Message::format(
                 'Invalid module identity [%s]. Use StudlyCase segments separated by "/" (e.g. "Shop" or "Commerce/Checkout"), at most %d levels deep, without "Modules", "..", backslashes or absolute paths.',
                 $id,
                 self::MAX_DEPTH

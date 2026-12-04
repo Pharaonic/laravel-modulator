@@ -1,5 +1,7 @@
 <?php
 
+declare(strict_types=1);
+
 namespace Pharaonic\Laravel\Modulator\Tests\Feature\Console;
 
 use Pharaonic\Laravel\Modulator\Facades\Modules;
@@ -212,5 +214,25 @@ class MakeCommandsTest extends TestCase
         $this->reload();
 
         $this->assertArrayHasKey('shop:sync', \Illuminate\Support\Facades\Artisan::all());
+    }
+
+    public function test_a_module_made_earlier_in_the_same_process_can_be_targeted(): void
+    {
+        // Artisan::call() runs every command in one process: the application booted before the module existed.
+        $this->assertSame(0, $this->command('module:make', ['module' => 'Shop'])[0]);
+
+        [$status, $output] = $this->command('module:make:model', ['module' => 'Shop', 'name' => 'Product']);
+        $this->assertSame(0, $status, $output);
+        $this->assertFileExists($this->base.'/Modules/Shop/app/Models/Product.php');
+
+        [$status, $output] = $this->command('module:disable', ['module' => 'Shop']);
+        $this->assertSame(0, $status, $output);
+        $this->assertSame(0, $this->command('module:enable', ['module' => 'Shop'])[0]);
+        $this->assertSame(1, $this->command('module:make:model', ['module' => 'Ghost', 'name' => 'Product'])[0]);
+
+        // A module directory added by hand after the boot is found too.
+        $this->write($this->base.'/Modules/Blog/app/.gitkeep');
+        $this->assertSame(0, $this->command('module:make:model', ['module' => 'Blog', 'name' => 'Post'])[0]);
+        $this->assertFileExists($this->base.'/Modules/Blog/app/Models/Post.php');
     }
 }
